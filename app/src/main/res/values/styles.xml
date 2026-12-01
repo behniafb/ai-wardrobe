@@ -1,11 +1,12 @@
 <resources>
-    <style name="AppTheme" parent="android:style/Theme.Material.Light.NoActionBar">
+    <style name="BaseAppTheme" parent="android:style/Theme.Material.Light.NoActionBar">
         <item name="android:fontFamily">sans</item>
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:statusBarColor">#F6F2EC</item>
-        <item name="android:navigationBarColor">#FFFDF9</item>
-        <item name="android:windowLightNavigationBar">true</item>
+        <!-- Android 8.0 has light navigation icons; olive keeps them readable. -->
+        <item name="android:navigationBarColor">#455233</item>
         <item name="android:windowBackground">#F6F2EC</item>
         <item name="android:colorAccent">#5D6B43</item>
     </style>
+    <style name="AppTheme" parent="BaseAppTheme" />
 </resources>
