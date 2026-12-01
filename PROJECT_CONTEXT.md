@@ -7,6 +7,8 @@
 
 **Development update, 1 December 2026:** the first P0 hardening iteration continues this baseline. A verified Gradle 8.9 wrapper and expanded CI are included. Domain checks now cover 22 cases, and portable browser suites use a real localhost origin. Persistence failures have explicit retry/recovery controls; garment deletion retains outfits/photos/plans/history; imports validate real dates, history, images, drafts and the final merge. See [the progress log](docs/verification/PROGRESS.md) and [Android build evidence](docs/verification/android-build-2026-12-01.md). APK compilation, installation/device verification and live provider calls remain open; the historical v0.1.0 evidence below is retained for provenance.
 
+**Repository decision, 1 December 2026:** the owner created the public upstream [behniafb/ai-wardrobe](https://github.com/behniafb/ai-wardrobe) and requested GitFlow. Local branches `main`, `develop` and `feature/android-ci` are initialized from the current validated P0 source; no earlier commit history was fabricated. Follow [CONTRIBUTING.md](CONTRIBUTING.md). Private design URLs are omitted from this public handoff; the original is retained locally outside Git. Only reviewed source and illustrative design/test assets may be published. Actual publication, CI and APK evidence are recorded in the progress log, independently of local commit creation.
+
 ## 1. How to use this handoff
 
 Open the extracted `AI-Wardrobe` folder in Codex (preferably as a Git repository), not just this Markdown file. `AGENTS.md` contains standing repository instructions. Read this document, `README.md`, the original brief and the design reference files before making changes. The existing source, build configuration and test suites are included in the same folder.
