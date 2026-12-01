@@ -62,3 +62,7 @@ In-memory recovery survives the failed operation, not closing the app: retry or 
 ### Authentication correction
 
 The owner rejected account-wide authorization and requires repository-only least privilege. The pending Git Credential Manager browser login was canceled without publishing anything. Future authentication for this task must select only `behniafb/ai-wardrobe`, with Contents write, Workflows write and Actions read, and a short expiry. No account/organization administration or access to other repositories is requested. Push events start the build; Actions write is unnecessary. The earlier broad sign-in method is superseded and must not be retried.
+
+### Repository publication
+
+The owner configured a fine-grained repository-selected credential locally. It is encrypted for the Windows user outside tracked files; the task client only accesses `behniafb/ai-wardrobe` and bypasses unrelated global credential helpers. The reviewed source was successfully pushed with an atomic update of `main`, `develop` and `feature/android-ci`. No token, local helper, owner photo/export or private Figma URL was published. The workflow is registered as active on GitHub; its first build result is still pending. Repository publication is now verified independently of the remaining APK/device gate.
