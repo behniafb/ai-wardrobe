@@ -1,0 +1,2 @@
+PASS: sample onboarding, direct wear, wardrobe search, status, edit, manual add, real outfit photo attach, gallery, planner, JSON export/import, mobile width and no uncaught JS errors
+PASS: independent outfit slots, save outfit, attach and reattach real photo, batch manual review and partial save, mocked free-tier text request and structured AI output validation, YAML round-trip

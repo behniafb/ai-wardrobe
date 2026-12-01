@@ -1,0 +1,6 @@
+* text=auto eol=lf
+*.bat text eol=crlf
+*.png binary
+*.jar binary
+# Markdown intentionally uses trailing spaces for hard line breaks.
+*.md whitespace=-blank-at-eol

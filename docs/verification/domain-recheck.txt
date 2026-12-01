@@ -1,0 +1,82 @@
+TAP version 13
+# Subtest: Ready outranks Worn and unavailable clothes never appear
+ok 1 - Ready outranks Worn and unavailable clothes never appear
+  ---
+  duration_ms: 5.43863
+  type: 'test'
+  ...
+# Subtest: all six statuses follow approved eligibility rule
+ok 2 - all six statuses follow approved eligibility rule
+  ---
+  duration_ms: 0.260542
+  type: 'test'
+  ...
+# Subtest: wear records last worn and Worn remains eligible
+ok 3 - wear records last worn and Worn remains eligible
+  ---
+  duration_ms: 0.740744
+  type: 'test'
+  ...
+# Subtest: cannot wear an unavailable outfit
+ok 4 - cannot wear an unavailable outfit
+  ---
+  duration_ms: 1.009629
+  type: 'test'
+  ...
+# Subtest: individual wear statuses supported
+ok 5 - individual wear statuses supported
+  ---
+  duration_ms: 0.322505
+  type: 'test'
+  ...
+# Subtest: future plan can reference unavailable outfit, not wear it
+ok 6 - future plan can reference unavailable outfit, not wear it
+  ---
+  duration_ms: 1.362469
+  type: 'test'
+  ...
+# Subtest: AI result validation rejects invented and unavailable ids
+ok 7 - AI result validation rejects invented and unavailable ids
+  ---
+  duration_ms: 0.364858
+  type: 'test'
+  ...
+# Subtest: export excludes settings and supports YAML roundtrip
+ok 8 - export excludes settings and supports YAML roundtrip
+  ---
+  duration_ms: 3.391452
+  type: 'test'
+  ...
+# Subtest: merge preview preserves omitted items and resolves conflicts
+ok 9 - merge preview preserves omitted items and resolves conflicts
+  ---
+  duration_ms: 0.684039
+  type: 'test'
+  ...
+# Subtest: import rejects invalid states and missing references
+ok 10 - import rejects invalid states and missing references
+  ---
+  duration_ms: 0.570058
+  type: 'test'
+  ...
+# Subtest: metadata-only import preserves existing local images
+ok 11 - metadata-only import preserves existing local images
+  ---
+  duration_ms: 0.314513
+  type: 'test'
+  ...
+# Subtest: exclude requested items and enforce include preference
+ok 12 - exclude requested items and enforce include preference
+  ---
+  duration_ms: 0.156044
+  type: 'test'
+  ...
+1..12
+# tests 12
+# suites 0
+# pass 12
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 88.057987

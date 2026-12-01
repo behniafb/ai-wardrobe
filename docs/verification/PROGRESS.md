@@ -1,0 +1,51 @@
+# Development progress
+
+## 1 December 2026 — P0 build, persistence and data integrity
+
+Continued the supplied v0.1.0 Java/WebView implementation, five destinations and approved ivory/olive light theme. This extracted folder has no Git metadata or remote; no commits, uploads or releases were made.
+
+### Implemented
+
+- Checksum-verified official Gradle 8.9 wrapper, explicit Build Tools 35.0.0, and a CI job using JDK 17. CI generates the bundle, tests domain/browser/persistence behavior, builds and lints Android, and uploads APK/screenshots/lint reports. Build evidence and exact blockers: [android-build-2026-12-01.md](android-build-2026-12-01.md).
+- Explicit storage failure handling: success waits for transaction completion, failed writes keep submitted data/photos/drafts in memory and offer Retry or a recovery backup. Further interaction waits for recovery to prevent duplicate wear/feedback. Failed/corrupt reads cannot overwrite existing data. Fallback data migrates into IndexedDB, and an established IndexedDB store is not silently replaced by stale fallback data.
+- Item/outfit editor drafts survive failed saves. Photo attachment and planner return wait for storage rather than navigating after a failed write. UI operations are serialized; native Back waits during an active operation. Full outfit photos can be viewed without cropping; icon controls have accessible names and ordinary controls target 48px.
+- Garment deletion shows affected outfit/plan counts and retains saved outfits, real photos, plans and wear history. Incomplete outfits require rebuilding before wear. Reset exports a recovery backup and asks the user to verify it before destructive confirmation.
+- Import validation covers real dates, typed history, duplicate IDs/references, bounded image/text/record sizes, safe YAML mapping keys and final merged references. Metadata-only imports preserve the latest live photos. Recovery backups include pending/reviewed drafts, with normal import preview and conflict review. No schema migration was introduced.
+- Structured AI validation now independently enforces include/avoid preferences, unique IDs and one item per supported slot. Provider endpoints/models were unchanged; there were no live API calls or credentials.
+- Portable browser harness uses localhost, isolated profiles, configurable browser/output paths, blocked external traffic and synthetic photo fixtures. UTF-8 web generation is explicit across Windows/Linux.
+- Native secure-key writes and clearing report failed preference commits instead of claiming success.
+
+### Executed verification
+
+- Initial `python build_web.py`: passed. Initial `node --test tests/core.test.cjs`: 12/12 passed outside the restricted sandbox; the sandbox alone returned `spawn EPERM`.
+- Current `python build_web.py` and JavaScript syntax checks: passed. Regeneration was also checked for deterministic output matching the source modules; the wrapper JAR checksum was independently rechecked locally.
+- Current `node --test tests/core.test.cjs`: 22/22 passed (12 original and 10 new regressions).
+- `python tests/browser_test.py` and `python tests/extended_browser_test.py`: passed on installed Chromium/Chrome using the real-origin harness. Coverage includes ordinary CRUD, daily wear, builder, exact planner date, batch partial saves, attach/move photos, JSON/YAML merge and mocked AI.
+- `python tests/persistence_browser_test.py`: passed. Verified full browser shutdown/restart, multiple photo attachments, viewing/moving/removing photos without altering unrelated attachments, and exact final photo associations through restart and recovery export/import. Synthetic 1600×2400 and 2400×1600 PNGs were converted to JPEG at 800×1200 and 1200×800; removed photos remained absent. Also covered drafts/plans/history/settings, duplicate wear protection, aborted write retaining both memory changes and the previous durable snapshot, recovery download/import, retry, failed reads, schema/nested corruption protection, stale-fallback prevention and 320px layout. All three suites passed on the final integrated app; the expanded persistence suite was rerun successfully after its final assertions. Python compilation checks passed for all four test/harness files. Browser checks do not substitute for Android/WebView tests.
+- Gradle wrapper `--version`: passed using installed JDK 21. Actual `:app:assembleDebug`: failed resolving AGP 8.7.3 before compilation. Windows/Ubuntu probes found no Android SDK/adb/device. CI YAML parsed successfully; no GitHub run or APK artifact has been verified.
+
+Browser tools were installed only in ignored workspace directories. Exact local PowerShell environment for the successful runs:
+
+```powershell
+$env:PYTHONPATH=(Resolve-Path .tools/python).Path
+$env:TEMP=(Resolve-Path .tools/tmp).Path
+$env:TMP=$env:TEMP
+python tests/browser_test.py
+python tests/extended_browser_test.py
+python tests/persistence_browser_test.py
+python -m py_compile tests/browser_support.py tests/browser_test.py tests/extended_browser_test.py tests/persistence_browser_test.py
+```
+
+The default C: temporary directory caused canceled browser downloads while disk space was constrained; using workspace temporary storage resolved the test environment issue. This was not an app export defect. Today/Wardrobe screenshots in ignored `tests/artifacts/` were visually compared with the approved light references; the theme and uncluttered layout are preserved.
+
+### Remaining release gates
+
+P0 remains incomplete until an APK builds and installs, and native offline/picker/back/lifecycle/persistence/update/security checks pass. Use [ANDROID_SMOKE_TEST.md](ANDROID_SMOKE_TEST.md) on a device/emulator after building. A GitHub connection and private repository URL are needed for cloud execution; the prepared workflow requires no API keys. Retain the current APK and back up data before any signing-mismatch uninstall. Live free-tier text/vision behavior remains untested and optional; no paid fallback was added.
+
+In-memory recovery survives the failed operation, not closing the app: retry or export before closing. Test photos are synthetic; Android gallery behavior, real owner photos at scale, and actual low-storage devices still need device verification. Hosted debug signing may change between runs; production signing/distribution remains a separate owner decision.
+
+### GitHub Actions handoff
+
+1. Enable GitHub access in Codex for an existing private repository and provide its URL. If creating one yourself, leave it private and upload the source folder contents, including `.github`, both `gradlew` scripts and `gradle/wrapper`; exclude `.tools`, `.verification`, `.gradle*`, `tests/artifacts`, build outputs, keys, personal photos and exports. The `.gitignore` records the generated/local exclusions.
+2. The workflow at `.github/workflows/android.yml` can run from **Actions → Build Android APK → Run workflow**, or on a push to `main`. No AI credentials or signing secrets are needed for this debug build. Use the account's free Actions allowance without enabling paid usage.
+3. Only after a green build, download **ai-wardrobe-debug-apk**, unzip it and install `app-debug.apk`. Download **ai-wardrobe-verification-reports** for screenshots/lint evidence. Follow the native smoke checklist before relying on the app daily. A repository upload/cloud run has not been performed by this iteration.
