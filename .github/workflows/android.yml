@@ -29,6 +29,9 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3
+        with:
+          # The action defaults to the retired "tools" package; install only what this build uses.
+          packages: 'platform-tools'
       - run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
       - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
         with:
@@ -49,6 +52,13 @@ jobs:
           python tests/persistence_browser_test.py
       - name: Build and lint Android
         run: bash ./gradlew --no-daemon :app:assembleDebug :app:lintDebug
+      - name: Verify the debug APK
+        run: |
+          mkdir -p app/build/reports
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs app/build/outputs/apk/debug/app-debug.apk > app/build/reports/apk-verification.txt
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging app/build/outputs/apk/debug/app-debug.apk >> app/build/reports/apk-verification.txt
+          grep -Fq "package: name='com.aiwardrobe.app'" app/build/reports/apk-verification.txt
+          sha256sum app/build/outputs/apk/debug/app-debug.apk >> app/build/reports/apk-verification.txt
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: ai-wardrobe-debug-apk
@@ -61,6 +71,7 @@ jobs:
           name: ai-wardrobe-verification-reports
           path: |
             app/build/reports/lint-results-debug.*
+            app/build/reports/apk-verification.txt
             tests/artifacts/
           if-no-files-found: ignore
           retention-days: 14

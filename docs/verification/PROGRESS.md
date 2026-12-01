@@ -66,3 +66,7 @@ The owner rejected account-wide authorization and requires repository-only least
 ### Repository publication
 
 The owner configured a fine-grained repository-selected credential locally. It is encrypted for the Windows user outside tracked files; the task client only accesses `behniafb/ai-wardrobe` and bypasses unrelated global credential helpers. The reviewed source was successfully pushed with an atomic update of `main`, `develop` and `feature/android-ci`. No token, local helper, owner photo/export or private Figma URL was published. The workflow is registered as active on GitHub; its first build result is still pending. Repository publication is now verified independently of the remaining APK/device gate.
+
+### First cloud build and SDK setup correction
+
+The owner manually started [run 46617985387](https://github.com/behniafb/ai-wardrobe/actions/runs/46617985387) on `feature/android-ci`, commit `03fe236`. It failed in Android SDK setup before domain/browser tests or project compilation. The pinned setup action's default requested obsolete package `tools`; Google's SDK repository returned `Failed to find package 'tools'`. The workflow will request only this project's explicit SDK packages. This is a reproduced CI provisioning issue; no Android application compilation result or APK is represented by that run. Action runtime deprecation warnings were separate from the failure and do not justify unrelated application/toolchain changes.
