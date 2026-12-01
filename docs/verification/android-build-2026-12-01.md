@@ -1,7 +1,28 @@
 # Android build evidence - 1 December 2026
 
-No APK has been produced, installed or device-tested in this iteration. P0's
-Android release gate remains incomplete.
+## Current cloud verification
+
+[Run 46658313392](https://github.com/behniafb/ai-wardrobe/actions/runs/46658313392)
+passed on source commit `293b5d1c79c2eacaa0d3763b9df6e01e07583ffd`:
+
+- JDK 17, Gradle 8.9, AGP 8.7.3, SDK 35 / Build Tools 35.0.0.
+- Wrapper validation, generated-bundle consistency, 22 domain tests and all three browser suites.
+- `:app:assembleDebug` and `:app:lintDebug`, with no lint errors.
+- APK Signature Scheme v2 verification, package `com.aiwardrobe.app`, version `0.1.0` / code `1`, minSdk 26 and targetSdk 34.
+- Both downloaded artifact archive digests matched GitHub metadata. The APK digest matched the CI report, and `assets/index.html` matched the source commit byte for byte.
+
+APK SHA-256:
+
+```text
+946aca8ce9061e2e253756809e37aa890ada3e08a1b171ee110c30dc397ecf7d
+```
+
+The APK is available as `ai-wardrobe-debug-apk` in that run, retained through
+15 December 2026. A local copy is in ignored verification storage under
+`.verification/ci/run-46658313392/ai-wardrobe-debug-apk/app-debug.apk`.
+It is a debug-signed test build. No APK installation or device test was performed;
+P0's full Android release gate remains incomplete. The earlier local failures
+below are historical and are superseded by this successful cloud build.
 
 ## Environment and actual commands
 
@@ -76,7 +97,7 @@ confirms Gradle 8.9, JDK 17 and compile SDK support up to API 35. No SDK/target/
 upgrade was introduced. Build Tools 35.0.0 is now explicit, matching the handoff
 and CI installation.
 
-## Prepared fallback and remaining verification
+## Historical fallback setup and remaining verification
 
 `.github/workflows/android.yml` now uses the verified wrapper with JDK 17,
 Node 22 and Python 3.12. It runs domain tests, portable browser suites and
