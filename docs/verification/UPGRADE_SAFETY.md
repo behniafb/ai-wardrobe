@@ -6,7 +6,7 @@ The owner reports an existing phone installation with real photos and records.
 Do not uninstall it, clear its storage or replace it with sample data.
 
 The earlier GitHub-hosted debug APK used a runner-generated debug signing key.
-That private keystore was not retained. The verified certificate fingerprint is
+That private keystore was not retained. The documented run 46658313392 certificate fingerprint is
 `eff97773a45a6807fe6f785b41d6c0411e2119411592687d751c4a291344c85f`.
 An APK/certificate cannot recreate its private signing key. A subsequent hosted
 debug build normally has a different signer and cannot update that installation.
@@ -16,6 +16,11 @@ The current source keeps `com.aiwardrobe.app` and increases versionCode to 2;
 its debug artifact is for isolated testing until the installed signer is matched
 or the owner approves a separate preview installation. A signing mismatch should
 be allowed to fail; never work around it by uninstalling the owner's app.
+
+The verified v0.2.0 run 47080495203 has certificate SHA256
+`6d054ced7de6ca2daffc2286772ae952320e8fc8cac9b5f942796bfb70323bc7`,
+which differs from the earlier documented artifact. Both APKs were verified
+locally; the phone's installed package has not been inspected directly.
 
 ## Data compatibility in this iteration
 

@@ -11,6 +11,11 @@ tests, vendor integrity checks and five browser suites passed locally, including
 real offline model inference in a worker. The owner reports installation and
 successful Groq analysis of two photos followed by quota exhaustion on v0.1.0;
 this is owner feedback, not a developer native/live-provider verification.
+[Android verification run 47080495203](https://github.com/behniafb/ai-wardrobe/actions/runs/47080495203)
+passed all checks, assembly, lint and APK signature/package validation on source
+`6e82090`. The downloaded 9,048,905-byte APK matches artifact digests, bundled
+source and all seven pinned model/runtime/license files. Native device inference
+and installation/update have not been tested.
 **Existing installations: read [upgrade safety](docs/verification/UPGRADE_SAFETY.md)
 before installing another APK. Do not uninstall the app with your real data.**
 

@@ -33,8 +33,10 @@ on metadata-only merge; local `photoAnalysis` queues/proposals are omitted from
 portable exports. Full recovery backup is directly available in Data management.
 All 29 domain tests, vendor hash checks and all five browser suites passed locally,
 including real worker inference, persistence, quota recovery, concurrent edits,
-saved-draft transfer and provider consent. Android compilation/new WebView device
-operation and new live AI behavior are separate gates; see the progress log.
+saved-draft transfer and provider consent. Android assembly, lint and APK signature/
+package validation passed in [run 47080495203](https://github.com/behniafb/ai-wardrobe/actions/runs/47080495203),
+source `6e82090`. Downloaded archive/APK/source/vendor checks match. New WebView
+device operation, update and live AI behavior remain separate gates; see the progress log.
 
 **Upgrade signing gate:** the old hosted debug private key was not retained.
 The new hosted debug APK cannot be assumed to update the owner's installation.

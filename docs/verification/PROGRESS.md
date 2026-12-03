@@ -139,9 +139,26 @@ transport HTTP429 cooldown, secondary colors, selective apply/original retention
 durable quota recovery, draft concurrency/transfer and provider-specific consent.
 No live provider call, owner-data upgrade or native WebView inference is claimed.
 
-The Android CI is expanded to these checks plus assembly, lint and APK signature/
-package validation. Its new run/result and artifact evidence will be recorded
-after completion. No release tag/merge is made for unverified development.
+The expanded [Android CI run 47080495203](https://github.com/behniafb/ai-wardrobe/actions/runs/47080495203)
+completed successfully on source `6e82090bda645f5da21ac8261a7491a3d394c0f9`:
+29 domain tests, vendor integrity, all five browser suites, Android assembly/lint,
+and APK signature/package verification. The local machine has JDK 11 and no adb;
+CI supplied JDK 17/SDK 35. Both artifacts were downloaded into ignored local
+verification storage. Archive digests match GitHub metadata; the APK digest
+matches its CI report; bundled HTML and all seven vendor assets match the tested
+commit byte for byte. The APK is 9,048,905 bytes (~9.05 MB), package
+`com.aiwardrobe.app`, v0.2.0/code 2, APK Signature Scheme v2.
+
+APK SHA256: `5a6b9e2f0d67d1f315c2a014ed99163853d97b17d0432e5fa6b0b22766f89cba`.
+
+New debug certificate SHA256:
+`6d054ced7de6ca2daffc2286772ae952320e8fc8cac9b5f942796bfb70323bc7`.
+It differs from the earlier documented APK's certificate, confirming this
+artifact cannot update that APK in place. It is an isolated-test build, not a
+phone upgrade recommendation. Four existing non-fatal lint warnings remain:
+OldTargetApi, LockedOrientationActivity, DiscouragedApi (portrait orientation)
+and SetJavaScriptEnabled for the restricted local WebView. No warnings suppressed.
+No release tag/merge or device installation is performed.
 
 **Signing/data blocker:** the previous hosted runner's private debug key was not
 retained. A new debug signature cannot update that installation. Do not uninstall
