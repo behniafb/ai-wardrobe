@@ -18,7 +18,7 @@ app; tests and builds use synthetic data without API credentials.
 - Keep commits small and descriptive. Do not force-push shared branches, rewrite
   published history or delete branches with unmerged work.
 
-The app remains version `0.1.0` / versionCode `1` during this P0 iteration.
+The photo-analysis development iteration uses `0.2.0` / versionCode `2`.
 No release tag is warranted until its build and relevant installation/device
 gates pass. For a release, update Android `versionName`, monotonically increase
 `versionCode`, and update the displayed app version and release notes together.
@@ -28,12 +28,15 @@ Debug builds and APK artifacts are test builds, not production releases.
 
 ```sh
 python build_web.py
-node --test tests/core.test.cjs
+node --test tests/*.test.cjs
+python tests/vendor_integrity_test.py
 python -m pip install -r requirements-dev.txt
 python -m playwright install chromium
 python tests/browser_test.py
 python tests/extended_browser_test.py
 python tests/persistence_browser_test.py
+python tests/photo_browser_test.py
+python tests/photo_queue_browser_test.py
 bash ./gradlew --no-daemon :app:assembleDebug :app:lintDebug
 ```
 

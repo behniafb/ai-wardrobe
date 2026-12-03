@@ -86,3 +86,67 @@ APK SHA-256: `946aca8ce9061e2e253756809e37aa890ada3e08a1b171ee110c30dc397ecf7d`.
 The local APK and detailed verification JSON are ignored under `.verification/ci/run-46658313392/`; no build artifact or credential is committed. GitHub artifacts expire on 15 December 2026. Four non-fatal lint warnings remain: the historical target SDK, two portrait-orientation notices and JavaScript enabled for the restricted local WebView. No warnings were hidden or baselined. Device installation, actual Android persistence/pickers/Keystore/OEM transfer behavior and live optional AI calls remain unverified; follow `ANDROID_SMOKE_TEST.md` before daily use.
 
 Code remains on `feature/android-ci`, ready for review into `develop`. Creating a pull request automatically would require an additional repository permission; instead use the repository's compare page with base `develop` and compare `feature/android-ci`. No release tag, release publication or production signing was performed. The final documentation-only commit records verified results without changing the tested application.
+
+## 3 December 2026 — garment photo processing (v0.2.0 development)
+
+The owner reports the earlier APK installed with real records/photos and live
+Groq extraction succeeding for two of five photos before a quota error. No owner
+database, photo or API key was accessed during this development iteration.
+
+Implemented on `feature/photo-analysis`, based on the verified P0 feature branch:
+
+- Optional local background removal with bundled U2NETp and ONNX Runtime Web
+  1.31.1. Real model inference runs in a worker; no removal service/key/upload.
+  Retain originals and provide restoration; include comparison and fullscreen zoom.
+- Improved garment-only vision prompt and array/string secondary-color parsing.
+  Unknown values are suppressed; malformed extraction does not burn automatic
+  retries. Current provider/model allowlists and free-only policy are unchanged.
+- Persisted serial queue with 12-second online spacing, maximum three attempts,
+  exponential waits respecting HTTP `Retry-After`, and long-window/auth pauses.
+  Reopen requires explicit resume; completed metadata survives cleanup failure.
+  Short-term rate limits may recover by waiting; daily quotas cannot be bypassed.
+- Whole-inventory primary-photo reanalysis with 80% wording overlap default and
+  70/90% options. Important garment fields are always reviewed. Per-field/image
+  acceptance, stale-edit checks, protection for concurrent draft edits/confirmation,
+  and safe draft-to-inventory transfer prevent unsolicited overwrites/duplicates.
+- Bind queued photo consent to provider; changed/missing consent cancels unsent
+  work and requires new consent. Real outfit-gallery photos remain excluded.
+  Compact finished image copies and allow clearing completed history.
+- Optional v1-compatible original-photo/queue fields, safe import/export original
+  preservation, and direct Full recovery backup (including pending drafts).
+  Database/origin/IDs are unchanged; no destructive migration or reset.
+- Pin model/runtime hashes and bundle verified MIT/Apache licenses and Microsoft
+  notices. NPM tar integrity and official rembg model MD5 were checked. Exact MIT
+  and notices came from Microsoft's same-version NuGet package using ZIP range
+  extraction with source CRC/hash checks. Notices normalized to LF for Git.
+
+Local checks actually executed and passed:
+
+```text
+python build_web.py
+node --test tests/core.test.cjs tests/analysis.test.cjs     29/29
+python tests/vendor_integrity_test.py                     7 pinned files
+python tests/browser_test.py                              PASS
+python tests/extended_browser_test.py                     PASS
+python tests/persistence_browser_test.py                  PASS
+python tests/photo_browser_test.py                        PASS (real WASM/model)
+python tests/photo_queue_browser_test.py                  PASS
+```
+
+Browser profiles use only synthetic/demo data, block external requests, and test
+actual-origin restart/storage recovery. New cases cover worker responsiveness,
+transport HTTP429 cooldown, secondary colors, selective apply/original retention,
+durable quota recovery, draft concurrency/transfer and provider-specific consent.
+No live provider call, owner-data upgrade or native WebView inference is claimed.
+
+The Android CI is expanded to these checks plus assembly, lint and APK signature/
+package validation. Its new run/result and artifact evidence will be recorded
+after completion. No release tag/merge is made for unverified development.
+
+**Signing/data blocker:** the previous hosted runner's private debug key was not
+retained. A new debug signature cannot update that installation. Do not uninstall
+the owner's app. No package identity change is made without approval; the owner
+was asked about a separate preview alongside the original, or an available original
+private signer. This decision remains pending. See [upgrade safety](UPGRADE_SAFETY.md)
+for backup/validation and retained future signing requirements. Device installation,
+in-place update and real native inference remain open gates.

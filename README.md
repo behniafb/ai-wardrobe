@@ -1,8 +1,18 @@
-# AI Wardrobe — v0.1.0
+# AI Wardrobe — v0.2.0 development
 
 Android-first, local-first personal wardrobe and outfit planner. This is a working first implementation of the approved UX, not a production release. The interface follows the approved warm ivory / sage olive design with simple cards, garment photos, five bottom-navigation tabs, and no redundant Quick Actions dashboard.
 
 Development update (1 December 2026): the [debug APK build](https://github.com/behniafb/ai-wardrobe/actions/runs/46658313392) passed all 22 domain tests, all three browser suites, Android assembly/lint and APK signature/package verification. The downloaded APK was checked against the build's checksums and source commit `293b5d1`. See [the progress log](docs/verification/PROGRESS.md) for evidence and remaining Android gates. Installation and native on-device operation are not yet verified.
+
+Development update (3 December 2026): local background removal, queued AI photo
+extraction/retry, inventory reanalysis with selective difference review, original
+photo retention and fullscreen garment photos are implemented. All 29 domain
+tests, vendor integrity checks and five browser suites passed locally, including
+real offline model inference in a worker. The owner reports installation and
+successful Groq analysis of two photos followed by quota exhaustion on v0.1.0;
+this is owner feedback, not a developer native/live-provider verification.
+**Existing installations: read [upgrade safety](docs/verification/UPGRADE_SAFETY.md)
+before installing another APK. Do not uninstall the app with your real data.**
 
 ## Try it now (no account or AI key required)
 
@@ -12,11 +22,11 @@ Open `app/src/main/assets/index.html` in a recent Chrome, Edge, or Chromium brow
 python -m http.server 8080 --directory app/src/main/assets
 ```
 
-Open `http://localhost:8080/index.html`. Keep the same origin for future visits. In the first screen, choose **Explore with sample wardrobe** for a quick test, or **Get started** to start with your own clothes. Sample clothes are isolated illustrative garment crops from the approved mockup; they are not actual wardrobe records until you opt in to load them.
+Open `http://localhost:8080/index.html`. Keep the same origin for future visits. In the first screen, choose **Explore with sample wardrobe** for a quick test, or **Get started** to start with your own clothes. Sample clothes are isolated illustrative garment crops from the approved mockup; they are not actual wardrobe records until you opt in to load them. Background removal needs this local server (or Android) and the bundled `vendor/` folder; opening only the HTML using `file://` does not provide the required model-loading origin.
 
 ## Android installation (build from source)
 
-The native Android host is a Java Activity using a WebView with bundled HTML/CSS/JavaScript. There are no remote UI libraries, backend servers, sign-in or AndroidX dependencies. It provides Android document pickers, local file export, device-local encrypted API key storage and a restricted native HTTPS bridge. It supports Android 8.0+ (API 26), with a recent Android System WebView recommended.
+The native Android host is a Java Activity using a WebView with bundled HTML/CSS/JavaScript. There are no remote UI libraries, backend servers, sign-in or AndroidX dependencies. It provides Android document pickers, local file export, device-local encrypted API key storage and a restricted native HTTPS bridge. It supports Android 8.0+ (API 26). Local background removal requires a recent Android System WebView with WebAssembly SIMD and worker support; failures retain the original photo and manual editing remains available.
 
 ### Android Studio
 
@@ -38,15 +48,17 @@ The wrapper JAR and Gradle distribution are checksum pinned. Local development s
 
 ### GitHub Actions (without setting up Android Studio)
 
-The owner selected the public repository [behniafb/ai-wardrobe](https://github.com/behniafb/ai-wardrobe). Upload only reviewed public source, including `.github/workflows/android.yml`, `gradle/wrapper/` and both wrapper scripts. The workflow follows the branch rules in [CONTRIBUTING.md](CONTRIBUTING.md), including `main`, `develop`, feature/release/hotfix branches and pull requests. It uses JDK 17, SDK 35, Build Tools 35.0.0 and the pinned wrapper; regenerates HTML; runs domain tests and all three browser suites; then builds and lints the debug APK. Download the `ai-wardrobe-debug-apk` artifact from a successful Actions run, unzip it and install `app-debug.apk` on your Android phone. Test screenshots and lint reports are uploaded separately.
+The owner selected the public repository [behniafb/ai-wardrobe](https://github.com/behniafb/ai-wardrobe). Upload only reviewed public source, including `.github/workflows/android.yml`, `gradle/wrapper/` and both wrapper scripts. The workflow follows the branch rules in [CONTRIBUTING.md](CONTRIBUTING.md), including `main`, `develop`, feature/release/hotfix branches and pull requests. It uses JDK 17, SDK 35, Build Tools 35.0.0 and the pinned wrapper; regenerates HTML; runs domain tests, pinned vendor-file checks and all five browser suites; then builds and lints the debug APK. The `ai-wardrobe-debug-apk` artifact is for isolated testing. Existing installations must pass the signing/data checks in [upgrade safety](docs/verification/UPGRADE_SAFETY.md) before installation. Test screenshots and lint reports are uploaded separately.
 
-Git versioning is initialized with `main`, `develop` and `feature/android-ci`; see [CONTRIBUTING.md](CONTRIBUTING.md) for GitFlow. Publishing and triggering Actions require valid GitHub write access. No AI API credentials or build secrets are required. Use the standard GitHub-hosted runner and keep paid services disabled. Public workflow logs and artifacts must contain only synthetic test data. Actions are pinned to verified commits, credentials are not retained by checkout, and artifacts expire after 14 days. The [verified APK run](https://github.com/behniafb/ai-wardrobe/actions/runs/46658313392) is on `feature/android-ci`; use that artifact while its fixes await integration into `develop`. Debug signing is for personal testing. Different hosted runs may use different debug signing keys: retain your current APK and export a backup before any uninstall needed for a signing mismatch. Never uninstall automatically.
+Git versioning uses `main`, `develop` and feature branches; see [CONTRIBUTING.md](CONTRIBUTING.md). Photo work is on `feature/photo-analysis`, based on the verified P0 branch pending integration. Publishing and triggering Actions require valid GitHub write access. No AI API credentials or build secrets are required for diagnostic compilation. Use standard GitHub-hosted runners and keep paid services disabled. Public logs/artifacts contain synthetic test data only. Actions are pinned to verified commits, credentials are not retained by checkout, and artifacts expire after 14 days. Hosted debug keystores from earlier runs were not retained: a new debug APK is **not a supported in-place update** for the earlier installed artifact. Do not uninstall to bypass a signing mismatch. Future distributed updates require a retained signing identity.
 
 ## Main product flows
 
 - **Today:** immediately view a recommendation, try another, see composition, wear it, record wear history/status, attach a real outfit photo, optionally give feedback. No redundant Quick Actions.
 - **Wardrobe:** search, filter, sort, category chips, grid/list, add manually or select one/multiple clothing photos, editable metadata, status changes, related outfits, delete.
 - **Batch photos:** local drafts, individual AI or manual review, bulk accept and save valid records, failed/unreviewed drafts retained. AI failure never deletes photos.
+- **Photo processing:** choose online details extraction and/or local background removal. Processing is sequential, saved and paced; transient errors receive up to two automatic retries, respecting `Retry-After`. Long cooldowns/auth errors pause for explicit recovery. Work continues while the app stays open, pauses after reopening, and offers resume/retry/cancel/clear-finished. Completed AI results are retained if local cleanup needs retry. Switching provider requires fresh photo consent. No Android background service or paid fallback is used.
+- **Reanalyze wardrobe:** analyzes each garment's primary original photo. Existing inventory stays unchanged until review. Compare current/proposed details and photo, deselect unwanted changes, then apply. Similar wording is skipped at 80% by default (70/90% options); meaningful color/category/pattern/material/brand changes are always shown. This is word overlap, not an AI confidence score. Empty/unknown values never erase details. Originals and other garment images are retained; restore the original in Edit. Photo/draft edits made during processing are protected. Tap garment photos in details/edit/batch/review to view fullscreen and zoom.
 - **Outfits:** manual selection by top, bottom, shoes, outerwear, accessories; editable saved combinations; replacement, duplication and planner integration. Outfit records reference clothing IDs.
 - **Planner:** week/month, select actual date, add/change/remove a plan, select saved outfit or generate/build a new one. Future plans may contain unavailable clothes and warn before wearing.
 - **Photos:** select multiple real photos of yourself, attach to a saved outfit, browse gallery, move an attachment to another saved outfit, remove. Images stay on-device and are not sent to a styling model automatically. A wear action records and retains the outfit.
@@ -76,7 +88,13 @@ The browser version holds keys in memory during the session only. The Android ho
 
 ## Storage and privacy
 
-Wardrobe, plans, photos and history are persisted to IndexedDB (fallback to localStorage if possible). Android loads a stable, isolated local HTTPS asset origin; all ordinary remote WebView navigation is blocked, and the native bridge calls only fixed HTTPS API endpoints and fixed models. On photo import, photos are downscaled to a maximum dimension of 1200 px and re-encoded as JPEG to reduce local storage and remove metadata. Export before clearing browser/app data or uninstalling. A new APK installed under a different signing identity may require uninstalling the old one; back up first. No remote sync or account database.
+Wardrobe, plans, photos and history are persisted to IndexedDB (fallback to localStorage if possible). Android loads a stable, isolated local HTTPS asset origin; all ordinary remote WebView navigation is blocked, and the native bridge calls only fixed HTTPS AI endpoints/models. Only four exact bundled runtime/model asset paths are additionally allowed for local processing. On photo import, photos are downscaled to a maximum dimension of 1200 px and re-encoded as JPEG to reduce local storage and remove metadata. Accepted cutouts are transparent PNGs with originals retained. Use Profile → Data management → Full recovery backup before updating/transferring. Never uninstall to bypass a signer mismatch; see [upgrade safety](docs/verification/UPGRADE_SAFETY.md). No remote sync or account database.
+
+U2NETp and ONNX Runtime Web are bundled for offline background removal. They add
+roughly 20 MB of uncompressed assets; APK download size is smaller after compression.
+No image-removal API/key/upload is required. Segmentation can miss edges or include
+unwanted foreground objects: review the comparison and retain/restore the original.
+See [third-party notices](THIRD_PARTY_NOTICES.md) and pinned asset provenance.
 
 Automatic cloud backup and device transfer are explicitly excluded for app data on Android 12+, including WebView/IndexedDB, photos and encrypted preferences; legacy backup remains disabled on older versions. Explicit JSON/YAML export is the backup path. Transfer behavior on actual OEM devices remains a device-test gate.
 
@@ -86,6 +104,7 @@ Changes are confirmed only after the storage transaction completes. If saving fa
 
 - `app/src/main/assets/core.js` — domain model, scoring, import validation and merge, YAML, wear logic
 - `app/src/main/assets/app.js` — UI state, actual user journeys, AI requests, file/photograph handling
+- `analysis.js`, `photo-workflow.js`, `photo-tools.js` — metadata normalization/diff, durable review queue, local worker segmentation
 - `app/src/main/assets/style.css` — approved theme, accessible controls, responsive portrait layout
 - `app/src/main/assets/demo.js` — optional sample garment images
 - `build_web.py` — produces self-contained bundled `index.html` from the source files
@@ -95,10 +114,11 @@ After changes run:
 
 ```sh
 python build_web.py
-node --test tests/core.test.cjs
+node --test tests/*.test.cjs
+python tests/vendor_integrity_test.py
 ```
 
-The domain suite contains 22 tests. Browser suites use an isolated localhost origin and disposable profiles, block external requests and require Python Playwright plus Chromium/Chrome/Edge:
+The domain suites contain 29 tests. Browser suites use an isolated localhost origin and disposable profiles, block external requests and require Python Playwright plus Chromium/Chrome/Edge:
 
 ```sh
 python -m pip install -r requirements-dev.txt
@@ -106,6 +126,8 @@ python -m playwright install chromium
 python tests/browser_test.py
 python tests/extended_browser_test.py
 python tests/persistence_browser_test.py
+python tests/photo_browser_test.py
+python tests/photo_queue_browser_test.py
 ```
 
 The helper detects an installed browser or uses Playwright Chromium. Override with `WARDROBE_BROWSER_PATH` or `WARDROBE_BROWSER_CHANNEL`; `WARDROBE_TEST_OUTPUT` controls screenshots (default `tests/artifacts/`, ignored by Git). Tests cover actual-origin restarts, local photo lifecycle and storage failure recovery. Mocked AI checks validate requests and responses, not live inference. The current executed results and native blockers are recorded in the progress log.

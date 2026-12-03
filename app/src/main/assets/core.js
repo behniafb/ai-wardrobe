@@ -29,8 +29,8 @@ function wear(s,o,choices={},date=dateKey()){if(!availableOutfit(o,s))throw Erro
 function removeItem(s,itemId){s.items=s.items.filter(i=>i.id!==itemId);s.outfits=s.outfits.map(o=>({...o,itemIds:o.itemIds.filter(k=>k!==itemId)}));/* Keep saved looks, real photos, plans and historical wear snapshots for repair/reuse. */}
 function safeImage(x){if(typeof x!=='string'||x.length>16*1024*1024||!/^data:image\/(jpeg|png|webp|gif);base64,/.test(x))return false;const payload=x.slice(x.indexOf(',')+1);return payload.length>0&&payload.length%4===0&&payload===payload.trim()&&/^[A-Za-z0-9+/]+={0,2}$/.test(payload);}
 const clone=x=>JSON.parse(JSON.stringify(x));
-function exportData(s,includeImages=true){const x=clone(s);delete x.settings;delete x.onboarded;delete x.drafts;if(!includeImages){x.items.forEach(i=>i.images=[]);x.outfits.forEach(o=>o.photos=[]);}return x;}
-function mergeRecord(kind,local,record){let r={...local,...record};if(kind==='items'){r=item(r);if(local&&(!record.images||!record.images.length))r.images=local.images||[];}if(kind==='outfits'){r=outfit(r);if(local&&(!record.photos||!record.photos.length))r.photos=local.photos||[];}if(kind==='drafts')r.item=mergeRecord('items',local?.item,record.item||{});return r;}
+function exportData(s,includeImages=true){const x=clone(s);delete x.settings;delete x.onboarded;delete x.drafts;delete x.photoAnalysis;if(!includeImages){x.items.forEach(i=>{i.images=[];if(i.originalImages)i.originalImages=[];});x.outfits.forEach(o=>o.photos=[]);}return x;}
+function mergeRecord(kind,local,record){let r={...local,...record};if(kind==='items'){r=item(r);if(local&&(!record.images||!record.images.length))r.images=local.images||[];if(local&&(!record.originalImages||!record.originalImages.length)&&local.originalImages)r.originalImages=local.originalImages;}if(kind==='outfits'){r=outfit(r);if(local&&(!record.photos||!record.photos.length))r.photos=local.photos||[];}if(kind==='drafts')r.item=mergeRecord('items',local?.item,record.item||{});return r;}
 function validateImport(data,current=empty()){
  const errors=[],warn=[],changes=[];let unchanged=0;
  const object=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
@@ -53,7 +53,7 @@ function validateImport(data,current=empty()){
     if(!categories.includes(r.category))errors.push(label+': invalid category.');
     if(!statuses.includes(r.status))errors.push(label+': invalid status.');
     for(const f of ['purchaseDate','lastWorn'])if(r[f]!==undefined&&r[f]!==''&&!validDate(r[f]))errors.push(label+': invalid '+f+' date.');
-    if(r.images!==undefined&&(!Array.isArray(r.images)||!r.images.every(safeImage)))errors.push(label+': invalid images.');
+    if(r.images!==undefined&&(!Array.isArray(r.images)||!r.images.every(safeImage)))errors.push(label+': invalid images.');if(r.originalImages!==undefined&&(!Array.isArray(r.originalImages)||!r.originalImages.every(safeImage)))errors.push(label+': invalid original images.');
    }else if(k==='outfits'){
     text(r,['name','occasion','style','season','tags','notes'],label);
     if(typeof r.name!=='string'||!r.name.trim()||!ids(r.itemIds))errors.push(label+': name and unique safe item IDs required.');

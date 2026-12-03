@@ -9,6 +9,42 @@
 
 **Repository decision, 1 December 2026:** the owner created the public upstream [behniafb/ai-wardrobe](https://github.com/behniafb/ai-wardrobe) and requested GitFlow. Local branches `main`, `develop` and `feature/android-ci` are initialized from the current validated P0 source; no earlier commit history was fabricated. Follow [CONTRIBUTING.md](CONTRIBUTING.md). Private design URLs are omitted from this public handoff; the original is retained locally outside Git. Only reviewed source and illustrative design/test assets may be published. Actual publication, CI and APK evidence are recorded in the progress log, independently of local commit creation.
 
+**Owner request and development update, 3 December 2026:** the owner reports
+v0.1.0 installed with real photos/data, two successful Groq photo analyses and
+then quota exhaustion. They requested background removal, better automatic
+details/secondary colors, durable queued retries, whole-inventory reanalysis with
+similarity suppression and before/after review, fullscreen garment photos, and
+data-safe upgrades. These features are authorized; do not ask to reapprove them.
+
+The `feature/photo-analysis` implementation is v0.2.0 / versionCode 2, continuing
+the verified P0 branch. It adds bundled optional U2NETp/ONNX Runtime Web inference
+in a worker (no background-removal upload), a sequential durable photo queue,
+provider-bound photo consent and bounded `Retry-After` recovery. Existing saved
+items require selective field/image approval; drafts remain editable. Similarity
+defaults to 80% word overlap (70/90% options), with meaningful color/category/
+pattern/material/brand differences always reviewed. Unknown values do not erase
+details. Original photos are retained. Completed job assets are compacted and
+history can be cleared. Queue processing is while the app stays open, pauses
+on reopen, and has no Android background service or paid fallback.
+
+Schema version 1, stable IDs, IndexedDB/localStorage keys and Android asset origin
+are unchanged. Optional `originalImages` is included in full backups and preserved
+on metadata-only merge; local `photoAnalysis` queues/proposals are omitted from
+portable exports. Full recovery backup is directly available in Data management.
+All 29 domain tests, vendor hash checks and all five browser suites passed locally,
+including real worker inference, persistence, quota recovery, concurrent edits,
+saved-draft transfer and provider consent. Android compilation/new WebView device
+operation and new live AI behavior are separate gates; see the progress log.
+
+**Upgrade signing gate:** the old hosted debug private key was not retained.
+The new hosted debug APK cannot be assumed to update the owner's installation.
+Do not uninstall/clear storage to bypass this. Keep package `com.aiwardrobe.app`
+until a separate preview identity is explicitly approved. No identity change or
+signing secret provisioning has been applied. Read
+[UPGRADE_SAFETY.md](docs/verification/UPGRADE_SAFETY.md) before APK delivery;
+the safe alternatives are the original private signing key or an owner-approved
+side-by-side app plus a locally validated full backup transfer.
+
 ## 1. How to use this handoff
 
 Open the extracted `AI-Wardrobe` folder in Codex (preferably as a Git repository), not just this Markdown file. `AGENTS.md` contains standing repository instructions. Read this document, `README.md`, the original brief and the design reference files before making changes. The existing source, build configuration and test suites are included in the same folder.
