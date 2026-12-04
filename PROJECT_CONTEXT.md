@@ -35,8 +35,13 @@ block signing rather than create a replacement. No cloud secret/broader GitHub
 permission is required. Keep 0.2.0 installed; import a private full recovery backup
 into Preview once, then verify records/photos and configure optional AI/weather.
 The historical signing-gate notes below are superseded by this approved route.
-Actual tests/build/delivery evidence is recorded in the progress log; native
-device operation, update and live Groq quality remain separate from browser mocks.
+Actions [run 47262356004](https://github.com/behniafb/ai-wardrobe/actions/runs/47262356004)
+passed all 46 domain tests, vendor checks, eight browser suites and Preview
+assembly/lint/package/alignment checks on source `2f09022`. Downloaded archives,
+packaged source/vendor files and SDK tool match their digests. The 8,320,867-byte
+local delivery was signed with the pinned retained certificate; APK v2 signature
+and identical packaged contents were verified. See the progress log for hashes.
+Native device operation/update and live Groq quality remain separate gates.
 
 **Baseline:** v0.1.0 Android-first working MVP source, as delivered on 30 November 2026.  
 **Purpose:** continue development of the existing application; do not restart from a blank project or redesign the approved theme.  

@@ -17,6 +17,15 @@ locally verified and signed delivery APK should be installed. See
 [upgrade safety](docs/verification/UPGRADE_SAFETY.md) and the
 [current progress/evidence](docs/verification/PROGRESS.md).
 
+[Verified build 47262356004](https://github.com/behniafb/ai-wardrobe/actions/runs/47262356004)
+passed all checks on source `2f09022`. Its downloaded candidate/source/vendor
+digests match; the locally signed **8.32 MB** delivery has the pinned certificate
+and identical packaged contents. APK SHA256:
+`4ad2a62ef48f4231fbfe096a998b207879e3a92cb1c321875d8bd566e62c71c3`.
+The signed installer is saved locally as
+`.verification/deliveries/AI-Wardrobe-Preview-v0.3.0.apk`.
+Phone install/update and live Groq outfit quality still require owner checks.
+
 Development update (1 December 2026): the [debug APK build](https://github.com/behniafb/ai-wardrobe/actions/runs/46658313392) passed all 22 domain tests, all three browser suites, Android assembly/lint and APK signature/package verification. The downloaded APK was checked against the build's checksums and source commit `293b5d1`. See [the progress log](docs/verification/PROGRESS.md) for evidence and remaining Android gates. Installation and native on-device operation are not yet verified.
 
 Development update (3 December 2026): local background removal, queued AI photo

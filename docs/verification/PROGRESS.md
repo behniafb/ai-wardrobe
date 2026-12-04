@@ -241,6 +241,52 @@ inventory); they were corrected without weakening behavior assertions. Node's
 sandbox `spawn EPERM` needed normal test process permission, not a code workaround.
 
 Retained signing key initialization/reuse and the pinned certificate were verified
-locally without exposing private data. Android compilation/signature/delivery evidence
-will follow the new Actions run; native device performance, install/update, weather
-bridge and live Groq quality remain separate owner/device checks.
+locally without exposing private data. Android build/signature evidence follows;
+native device performance, install/update, weather bridge and live Groq quality
+remain separate owner/device checks.
+
+### Verified Preview build and local signing
+
+[Actions run 47262356004](https://github.com/behniafb/ai-wardrobe/actions/runs/47262356004)
+passed on source `2f09022b1ff5dbc8d21df6439a3d150a09484afc`: generated bundle,
+46 domain tests, vendor pins, all eight browser suites, `assemblePreview`,
+`lintPreview`, package/label/minSdk/version and unsigned APK alignment/checksums.
+The APK requests INTERNET only. Its launch activity resolves to
+`com.aiwardrobe.app.MainActivity` under `com.aiwardrobe.app.preview`, label
+AI Wardrobe Preview, v0.3.0/code3.
+
+Both archives were downloaded with repository-only access. Digests match GitHub
+metadata; the unsigned APK, SDK tool, HTML and all seven vendor files match the
+tested source/reports. Local JDK11 used the verified SDK signing tool successfully.
+Signing reused the retained key, verified APK Signature Scheme v2 and the pinned
+certificate, and confirmed every packaged file was identical to the CI candidate.
+
+Signed delivery (ignored local file):
+`.verification/deliveries/AI-Wardrobe-Preview-v0.3.0.apk`, **8,320,867 bytes**.
+
+Signed APK SHA256:
+`4ad2a62ef48f4231fbfe096a998b207879e3a92cb1c321875d8bd566e62c71c3`.
+
+Certificate SHA256:
+`ec4b73f341e3298202d1e04f602db6999c70084d48232599370a19ede0ea9961`.
+
+Retained signing files remain private in ignored `.signing/`; an encrypted local
+initialization backup is also retained. Back up the keystore and keep its password
+separately as described in UPGRADE_SAFETY.md. No key/password, owner image, backup
+or API credential was sent to CI or published. Four existing non-fatal lint warnings
+remain: OldTargetApi, LockedOrientationActivity, DiscouragedApi (portrait) and
+SetJavaScriptEnabled for the local WebView. No warnings suppressed/minSdk changed.
+
+Synthetic mobile screenshots of Wardrobe, selection, Old detail and Today were
+visually inspected against the approved light layout. The 200-record fixture uses
+eight distinct synthetic photos reused across records; measurements describe list
+rendering overhead, not Android decoding/frame rate or real-owner database loading.
+
+Draft PR creation with the existing repository-only token returned HTTP403
+(Pull requests write is outside its configured permissions). Browser fallback
+could not initialize its automation kernel. No broader OAuth or permission request
+was made. Source is pushed, ready for
+[review into develop](https://github.com/behniafb/ai-wardrobe/compare/develop...feature/wardrobe-speed-weather);
+the draft body is saved in ignored local verification storage. No merge or release
+tag/publication was performed. Phone installation/update, frame rate, native
+weather/picker/Keystore behavior and live Groq quality remain owner/device gates.
