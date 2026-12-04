@@ -7,9 +7,19 @@ android {
         applicationId 'com.aiwardrobe.app'
         minSdk 26
         targetSdk 34
-        versionCode 2
-        versionName '0.2.0'
+        versionCode 3
+        versionName '0.3.0'
+        manifestPlaceholders = [appLabel: 'AI Wardrobe']
     }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
-    buildTypes { release { minifyEnabled false } }
+    buildTypes {
+        release { minifyEnabled false }
+        preview {
+            initWith release
+            applicationIdSuffix '.preview'
+            manifestPlaceholders = [appLabel: 'AI Wardrobe Preview']
+            // CI produces an unsigned candidate; the retained local key signs delivery.
+            signingConfig null
+        }
+    }
 }

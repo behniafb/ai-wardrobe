@@ -109,7 +109,7 @@ with app_origin() as origin, sync_playwright() as p:
     assert page.evaluate("onlineCalls") == 0
     assert page.evaluate("photoWork().jobs.every(j=>j.status==='canceled')")
     # The named provider in an already-open consent form cannot silently change.
-    page.evaluate("() => processingOptions('inventory')")
+    page.evaluate("() => processingOptions('inventory',null,[state.items[0].id])")
     assert page.locator('#modal [name="provider"]').input_value() == "openrouter"
     page.evaluate("() => {state.settings.provider='groq';}")
     page.get_by_role("button", name="Start processing", exact=True).click()
@@ -121,7 +121,7 @@ with app_origin() as origin, sync_playwright() as p:
     # New explicit consent binds new jobs without erasing a provider cooldown.
     page.evaluate("""() => {
       photoWork().nextAt=Date.now()+60000;window.savedCooldown=photoWork().nextAt;
-      processingOptions('inventory');
+      processingOptions('inventory',null,[state.items[0].id]);
     }""")
     assert page.locator('#modal [name="provider"]').input_value() == "groq"
     page.locator('#modal [name="background"]').uncheck()

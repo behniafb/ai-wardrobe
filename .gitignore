@@ -10,6 +10,7 @@ local.properties
 .idea/
 .tools/
 .verification/
+.signing/
 __pycache__/
 tests/artifacts/
 .env

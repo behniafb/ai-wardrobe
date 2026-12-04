@@ -53,28 +53,34 @@ jobs:
           python tests/persistence_browser_test.py
           python tests/photo_browser_test.py
           python tests/photo_queue_browser_test.py
+          python tests/weather_browser_test.py
+          python tests/performance_browser_test.py
+          python tests/stylist_browser_test.py
       - name: Build and lint Android
-        run: bash ./gradlew --no-daemon :app:assembleDebug :app:lintDebug
-      - name: Verify the debug APK
+        run: bash ./gradlew --no-daemon :app:assemblePreview :app:lintPreview
+      - name: Verify the unsigned preview candidate
         run: |
           mkdir -p app/build/reports
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs app/build/outputs/apk/debug/app-debug.apk > app/build/reports/apk-verification.txt
-          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging app/build/outputs/apk/debug/app-debug.apk >> app/build/reports/apk-verification.txt
-          grep -Fq "package: name='com.aiwardrobe.app'" app/build/reports/apk-verification.txt
-          sha256sum app/build/outputs/apk/debug/app-debug.apk >> app/build/reports/apk-verification.txt
+          test -f app/build/outputs/apk/preview/app-preview-unsigned.apk
+          "$ANDROID_HOME/build-tools/35.0.0/zipalign" -c 4 app/build/outputs/apk/preview/app-preview-unsigned.apk
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging app/build/outputs/apk/preview/app-preview-unsigned.apk > app/build/reports/preview-verification.txt
+          grep -Fq "package: name='com.aiwardrobe.app.preview'" app/build/reports/preview-verification.txt
+          cp "$ANDROID_HOME/build-tools/35.0.0/lib/apksigner.jar" app/build/reports/apksigner.jar
+          sha256sum app/build/outputs/apk/preview/app-preview-unsigned.apk app/build/reports/apksigner.jar >> app/build/reports/preview-verification.txt
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: ai-wardrobe-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: ai-wardrobe-preview-unsigned
+          path: app/build/outputs/apk/preview/app-preview-unsigned.apk
           if-no-files-found: error
           retention-days: 14
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
-          name: ai-wardrobe-verification-reports
+          name: ai-wardrobe-preview-verification-reports
           path: |
-            app/build/reports/lint-results-debug.*
-            app/build/reports/apk-verification.txt
+            app/build/reports/lint-results-preview.*
+            app/build/reports/preview-verification.txt
+            app/build/reports/apksigner.jar
             tests/artifacts/
           if-no-files-found: ignore
           retention-days: 14

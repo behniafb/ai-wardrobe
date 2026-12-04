@@ -1,6 +1,21 @@
-# AI Wardrobe — v0.2.0 development
+# AI Wardrobe — v0.3.0 Preview development
 
 Android-first, local-first personal wardrobe and outfit planner. This is a working first implementation of the approved UX, not a production release. The interface follows the approved warm ivory / sage olive design with simple cards, garment photos, five bottom-navigation tabs, and no redundant Quick Actions dashboard.
+
+Current iteration (4 December 2026): eight-item initial image lists with lazy
+scroll loading and local thumbnail caching; selected-only reanalysis; **Old (کهنه)**
+for manually wearable clothes excluded from automatic suggestions; corrected AI
+context/structured output and visible local fallback; city-selected current weather
+and a 14-day forecast. No GPS permission is requested. The owner confirmed 0.2.0
+backup/import restored their data after a signing mismatch and re-entered Groq
+credentials. That feedback verifies owner recovery, not an in-place update.
+
+**Installation uses the separately identified AI Wardrobe Preview app**, keeping
+0.2.0 installed. Preview uses `com.aiwardrobe.app.preview`, versionCode 3, and one
+retained local signer. GitHub artifacts are unsigned build candidates; only a
+locally verified and signed delivery APK should be installed. See
+[upgrade safety](docs/verification/UPGRADE_SAFETY.md) and the
+[current progress/evidence](docs/verification/PROGRESS.md).
 
 Development update (1 December 2026): the [debug APK build](https://github.com/behniafb/ai-wardrobe/actions/runs/46658313392) passed all 22 domain tests, all three browser suites, Android assembly/lint and APK signature/package verification. The downloaded APK was checked against the build's checksums and source commit `293b5d1`. See [the progress log](docs/verification/PROGRESS.md) for evidence and remaining Android gates. Installation and native on-device operation are not yet verified.
 
@@ -37,33 +52,52 @@ The native Android host is a Java Activity using a WebView with bundled HTML/CSS
 
 1. Install Android Studio (or use an existing Android development machine). Install Android SDK Platform 35 and Build Tools 35.0.0.
 2. Open this directory as a Gradle project. Use JDK 17 and the included Gradle 8.9 wrapper (Android Gradle Plugin 8.7.3).
-3. Sync Gradle and build **Build > Build App Bundle(s) / APK(s) > Build APK(s)**, or run the app on a device with USB debugging enabled.
-4. APK output: `app/build/outputs/apk/debug/app-debug.apk`.
+3. Sync Gradle, select the `preview` build variant, then build the APK.
+4. Unsigned output: `app/build/outputs/apk/preview/app-preview-unsigned.apk`. Verify and sign locally before delivery.
 
 With JDK 17 and the Android SDK configured, use:
 
 ```sh
 # Windows PowerShell
-.\gradlew.bat --no-daemon :app:assembleDebug :app:lintDebug
+.\gradlew.bat --no-daemon :app:assemblePreview :app:lintPreview
 # macOS/Linux
-bash ./gradlew --no-daemon :app:assembleDebug :app:lintDebug
+bash ./gradlew --no-daemon :app:assemblePreview :app:lintPreview
 ```
 
 The wrapper JAR and Gradle distribution are checksum pinned. Local development still needs a compatible JDK and Android SDK. Android picker, Keystore, WebView persistence and installation require device verification; see [the native smoke checklist](docs/verification/ANDROID_SMOKE_TEST.md).
 
 ### GitHub Actions (without setting up Android Studio)
 
-The owner selected the public repository [behniafb/ai-wardrobe](https://github.com/behniafb/ai-wardrobe). Upload only reviewed public source, including `.github/workflows/android.yml`, `gradle/wrapper/` and both wrapper scripts. The workflow follows the branch rules in [CONTRIBUTING.md](CONTRIBUTING.md), including `main`, `develop`, feature/release/hotfix branches and pull requests. It uses JDK 17, SDK 35, Build Tools 35.0.0 and the pinned wrapper; regenerates HTML; runs domain tests, pinned vendor-file checks and all five browser suites; then builds and lints the debug APK. The `ai-wardrobe-debug-apk` artifact is for isolated testing. Existing installations must pass the signing/data checks in [upgrade safety](docs/verification/UPGRADE_SAFETY.md) before installation. Test screenshots and lint reports are uploaded separately.
+The workflow uses JDK 17, SDK 35, Build Tools 35.0.0 and the pinned wrapper;
+regenerates HTML; runs domain tests, pinned vendor checks and all eight browser
+suites; builds/lints Preview; then checks its package, alignment and checksums.
+`ai-wardrobe-preview-unsigned` is not an installable delivery.
+`ai-wardrobe-preview-verification-reports` includes the checksums, lint/screenshots
+and official SDK signing tool. After downloading both archives and their GitHub
+digest metadata into ignored `.verification/ci/run-<id>/`, use:
 
-Git versioning uses `main`, `develop` and feature branches; see [CONTRIBUTING.md](CONTRIBUTING.md). Photo work is on `feature/photo-analysis`, based on the verified P0 branch pending integration. Publishing and triggering Actions require valid GitHub write access. No AI API credentials or build secrets are required for diagnostic compilation. Use standard GitHub-hosted runners and keep paid services disabled. Public logs/artifacts contain synthetic test data only. Actions are pinned to verified commits, credentials are not retained by checkout, and artifacts expire after 14 days. Hosted debug keystores from earlier runs were not retained: a new debug APK is **not a supported in-place update** for the earlier installed artifact. Do not uninstall to bypass a signing mismatch. Future distributed updates require a retained signing identity.
+```sh
+python scripts/verify_preview.py <successful-run-id> <full-source-commit>
+python scripts/sign_preview.py sign <verified-unsigned-apk> <verified-apksigner.jar> <delivery.apk>
+```
+
+The signer verifies its committed public certificate pin and identical packaged
+contents, then writes a signed-delivery verification JSON. Private signing files
+stay in ignored `.signing/`, protected by an encrypted keystore and a Windows-user
+encrypted password. Back up the keystore and keep its password separately in your
+password manager. `python scripts/sign_preview.py copy-password` copies it locally
+without printing it. No cloud signing secret or broader GitHub access is needed.
+
+GitFlow uses main/develop and short-lived feature branches. Current work is on feature/wardrobe-speed-weather, stacked on the verified photo/P0 branch pending integration. Actions are pinned, use read-only checkout credentials and retain synthetic artifacts for 14 days. The earlier hosted debug signers are historical; Preview deliveries use the retained local signer described above. No release tag or production-store publication is implied.
 
 ## Main product flows
 
 - **Today:** immediately view a recommendation, try another, see composition, wear it, record wear history/status, attach a real outfit photo, optionally give feedback. No redundant Quick Actions.
 - **Wardrobe:** search, filter, sort, category chips, grid/list, add manually or select one/multiple clothing photos, editable metadata, status changes, related outfits, delete.
+- **Faster photo lists:** start with eight items and append eight on scrolling or Load more. Small local WebP thumbnails replace full image payloads in list HTML; originals remain unchanged. Wardrobe, selection, drafts, saved outfits, outfit-photo gallery and processing lists use incremental rendering. Queue progress updates affected rows and preserves unchecked review choices. Thumbnail storage is a disposable cache, never a backup or source of truth.
 - **Batch photos:** local drafts, individual AI or manual review, bulk accept and save valid records, failed/unreviewed drafts retained. AI failure never deletes photos.
 - **Photo processing:** choose online details extraction and/or local background removal. Processing is sequential, saved and paced; transient errors receive up to two automatic retries, respecting `Retry-After`. Long cooldowns/auth errors pause for explicit recovery. Work continues while the app stays open, pauses after reopening, and offers resume/retry/cancel/clear-finished. Completed AI results are retained if local cleanup needs retry. Switching provider requires fresh photo consent. No Android background service or paid fallback is used.
-- **Reanalyze wardrobe:** analyzes each garment's primary original photo. Existing inventory stays unchanged until review. Compare current/proposed details and photo, deselect unwanted changes, then apply. Similar wording is skipped at 80% by default (70/90% options); meaningful color/category/pattern/material/brand changes are always shown. This is word overlap, not an AI confidence score. Empty/unknown values never erase details. Originals and other garment images are retained; restore the original in Edit. Photo/draft edits made during processing are protected. Tap garment photos in details/edit/batch/review to view fullscreen and zoom.
+- **Reanalyze selected clothes:** opens an initially unchecked clothing list with search/category, Select all matching and Clear selection. Selection persists across filters/lazy batches. Only chosen garments enter the queue; each uses its primary original photo. Existing inventory stays unchanged until review. Compare current/proposed details and photo, deselect unwanted changes, then apply. Similar wording is skipped at 80% by default (70/90% options); important garment-field differences are always shown. This is word overlap, not AI confidence. Unknown values never erase details. Originals and other images remain; restore the original in Edit. Concurrent edits are protected. Tap garment photos in details/edit/batch/review for fullscreen zoom.
 - **Outfits:** manual selection by top, bottom, shoes, outerwear, accessories; editable saved combinations; replacement, duplication and planner integration. Outfit records reference clothing IDs.
 - **Planner:** week/month, select actual date, add/change/remove a plan, select saved outfit or generate/build a new one. Future plans may contain unavailable clothes and warn before wearing.
 - **Photos:** select multiple real photos of yourself, attach to a saved outfit, browse gallery, move an attachment to another saved outfit, remove. Images stay on-device and are not sent to a styling model automatically. A wear action records and retains the outfit.
@@ -74,6 +108,11 @@ Git versioning uses `main`, `develop` and feature branches; see [CONTRIBUTING.md
 ### Approved availability rule
 
 Ready is preferred. Worn remains available at lower AI recommendation priority. Dirty, Washing, Drying and Needs Repair are excluded from recommendations and cannot be worn until their status is changed. Future planner entries are permitted, with an availability warning. The local engine checks item IDs and status before wear; structured AI outputs are validated against the actual wardrobe before showing them. Conversational AI output is advisory and does not mutate data.
+
+**Old (کهنه)** can be chosen in the manual builder and worn, but local/AI automatic
+recommendations exclude it. Recording wear leaves it Old unless the user changes
+the status explicitly. Older 0.2.0 import validators do not support the new Old
+enum; keep the pre-Preview backup and original app intact.
 
 ## Free AI configuration
 
@@ -90,6 +129,34 @@ Ready is preferred. Worn remains available at lower AI recommendation priority. 
 - Gemini was evaluated but not chosen by default because free-tier data-use rules and regional availability vary; see https://ai.google.dev/gemini-api/docs/pricing .
 
 The browser version holds keys in memory during the session only. The Android host uses AES-GCM with an Android Keystore-generated key and stores encrypted credentials in private app storage. API keys are never included in exports. Only garment metadata is used for text recommendations; clothing-image analysis requires an explicit confirmation before transmission. Personal outfit photos are kept local. Groq/OpenRouter calls have not been tested with live credentials here; free quotas, availability and actual model response quality must be verified with a user's account. If an AI request fails, use local generation or manual review instead.
+
+Outfit generation now merges the requested date/form choices with saved style,
+favorite/disliked colors and formality, plus date-specific weather. Metadata
+includes secondary colors, material and pattern. A balanced candidate set retains
+required garments and core slots, capped at 64 candidates / 12 KB metadata.
+Groq GPT-OSS uses [strict structured output](https://console.groq.com/docs/structured-outputs)
+and [low reasoning effort](https://console.groq.com/docs/reasoning), with an explicit
+completion budget. IDs/status/slots are still checked locally. Truncation,
+refusal, invalid output and HTTP errors leave a persistent explanation and mark
+fallback results **Local suggestions**; they are never presented as AI success.
+Re-enter optional AI keys in Preview after importing: keys/settings are not backups.
+
+## Current weather and forecasts
+
+Profile → Weather & location offers explicit city search/result selection and
+current conditions plus 14 forecast days from [Open-Meteo](https://open-meteo.com/en/docs).
+Its [free API terms](https://open-meteo.com/en/terms) permit personal non-commercial
+use; attribution is shown in-app. City search and city-level coordinates are sent
+to that provider. No GPS, photos, wardrobe or AI keys are sent. A narrow native
+bridge constructs fixed HTTPS URLs; it does not permit arbitrary fetching.
+
+The selected city and timestamped forecast stay local. Cached conditions remain
+available offline and are labeled cached/stale. Foreground/open/generation checks
+refresh forecasts older than an hour, with manual refresh available. The actual
+Planner date is used for styling; missing forecast dates fall back to manual
+temperature. Request-level temperature overrides take priority. Celsius/Fahrenheit
+display is supported. Exports include only the selected city; imported cities
+require **Enable weather for this city** before requests resume.
 
 ## Storage and privacy
 
@@ -110,6 +177,7 @@ Changes are confirmed only after the storage transaction completes. If saving fa
 - `app/src/main/assets/core.js` — domain model, scoring, import validation and merge, YAML, wear logic
 - `app/src/main/assets/app.js` — UI state, actual user journeys, AI requests, file/photograph handling
 - `analysis.js`, `photo-workflow.js`, `photo-tools.js` — metadata normalization/diff, durable review queue, local worker segmentation
+- `image-view.js`, `styling.js`, `weather.js` — disposable thumbnails/lazy collections, styling context and bounded candidates, city weather/cache
 - `app/src/main/assets/style.css` — approved theme, accessible controls, responsive portrait layout
 - `app/src/main/assets/demo.js` — optional sample garment images
 - `build_web.py` — produces self-contained bundled `index.html` from the source files
@@ -119,11 +187,11 @@ After changes run:
 
 ```sh
 python build_web.py
-node --test tests/*.test.cjs
+node --test tests/core.test.cjs tests/analysis.test.cjs tests/styling.test.cjs tests/weather.test.cjs
 python tests/vendor_integrity_test.py
 ```
 
-The domain suites contain 29 tests. Browser suites use an isolated localhost origin and disposable profiles, block external requests and require Python Playwright plus Chromium/Chrome/Edge:
+The domain suites contain 46 tests. Browser suites use an isolated localhost origin and disposable profiles, block external requests and require Python Playwright plus Chromium/Chrome/Edge:
 
 ```sh
 python -m pip install -r requirements-dev.txt
@@ -133,10 +201,20 @@ python tests/extended_browser_test.py
 python tests/persistence_browser_test.py
 python tests/photo_browser_test.py
 python tests/photo_queue_browser_test.py
+python tests/weather_browser_test.py
+python tests/performance_browser_test.py
+python tests/stylist_browser_test.py
 ```
 
 The helper detects an installed browser or uses Playwright Chromium. Override with `WARDROBE_BROWSER_PATH` or `WARDROBE_BROWSER_CHANNEL`; `WARDROBE_TEST_OUTPUT` controls screenshots (default `tests/artifacts/`, ignored by Git). Tests cover actual-origin restarts, local photo lifecycle and storage failure recovery. Mocked AI checks validate requests and responses, not live inference. The current executed results and native blockers are recorded in the progress log.
 
 ## Scope and known limitations
 
-This version implements the main offline workflows, all five top-level sections, and online AI text/vision integration. It is deliberately an Android hybrid implementation rather than a full Jetpack Compose rewrite to provide a portable working build and local-only operations without a backend. The original 80-frame wireframe is an interaction reference, not a claim that every optional feature has been implemented. Virtual try-on image generation is **not implemented**: neither selected LLM provides a verified reliable free try-on generation service. Current weather is manually entered rather than fetched automatically; direct camera capture, voice input/notes, notifications, profile photo management, full settings/theme/language localization, Android sharing of visualizations and production release signing remain future work. Browser preview uses standard file selection; Android document picker uses the gallery/files. No fake virtual try-on images are presented as actual results. Real personal photo attachment is fully implemented and interaction-tested. Test on a real Android device before daily use.
+This continues the existing hybrid implementation and approved five sections.
+Virtual try-on generation, direct camera/voice capture, notifications, full
+settings/localization and public-store production distribution remain future work.
+Preview has retained signing for personal updates; it is not a production release.
+Photo decoding, WebView scrolling, native weather/pickers/Keystore and a real
+signed update still need device checks. Live Groq outfit quality/quotas require
+owner testing; browser AI responses are synthetic. No real owner photos or keys
+are used in development tests.

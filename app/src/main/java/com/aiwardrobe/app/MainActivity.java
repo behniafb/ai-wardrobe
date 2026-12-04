@@ -19,6 +19,7 @@ import org.json.JSONObject;
 import java.io.*;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.security.KeyStore;
 import java.util.concurrent.ExecutorService;
@@ -37,6 +38,7 @@ public class MainActivity extends Activity {
     private ValueCallback<Uri[]> chooser;
     private String exportRequest, exportContent;
     private final ExecutorService io = Executors.newSingleThreadExecutor();
+    private final ExecutorService weatherIo = Executors.newSingleThreadExecutor();
 
     @Override public void onCreate(Bundle saved) {
         super.onCreate(saved);
@@ -96,6 +98,15 @@ public class MainActivity extends Activity {
     private void putKey(String provider,String value)throws Exception{Cipher c=Cipher.getInstance("AES/GCM/NoPadding");c.init(Cipher.ENCRYPT_MODE,key());String iv=Base64.encodeToString(c.getIV(),Base64.NO_WRAP),enc=Base64.encodeToString(c.doFinal(value.getBytes(StandardCharsets.UTF_8)),Base64.NO_WRAP);if(!getSharedPreferences("secure_keys",MODE_PRIVATE).edit().putString(provider,iv+":"+enc).commit())throw new IOException("Credential storage failed.");}
     private String readKey(String provider)throws Exception{String raw=getSharedPreferences("secure_keys",MODE_PRIVATE).getString(provider,"");if(raw.isEmpty())return "";String[] parts=raw.split(":",2);Cipher c=Cipher.getInstance("AES/GCM/NoPadding");c.init(Cipher.DECRYPT_MODE,key(),new GCMParameterSpec(128,Base64.decode(parts[0],Base64.NO_WRAP)));return new String(c.doFinal(Base64.decode(parts[1],Base64.NO_WRAP)),StandardCharsets.UTF_8);}
     private class Bridge {
+        @JavascriptInterface public void weatherSearch(String request,String query){
+            if(query==null||query.trim().length()<2||query.length()>100){reply(request,false,"Enter a city name between 2 and 100 characters.");return;}
+            try{weatherRequest(request,"https://geocoding-api.open-meteo.com/v1/search?name="+URLEncoder.encode(query.trim(),"UTF-8")+"&count=8&language=en&format=json");}
+            catch(Exception e){reply(request,false,"City search unavailable.");}
+        }
+        @JavascriptInterface public void weatherForecast(String request,double latitude,double longitude){
+            if(!Double.isFinite(latitude)||!Double.isFinite(longitude)||latitude < -90||latitude > 90||longitude < -180||longitude > 180){reply(request,false,"Invalid weather location.");return;}
+            weatherRequest(request,"https://api.open-meteo.com/v1/forecast?latitude="+Double.toString(latitude)+"&longitude="+Double.toString(longitude)+"&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,apparent_temperature_max,apparent_temperature_min,precipitation_probability_max,wind_speed_10m_max&temperature_unit=celsius&wind_speed_unit=kmh&timezone=auto&forecast_days=14");
+        }
         @JavascriptInterface public void saveKey(String request,String provider,String value){io.execute(()->{try{if(!providerAllowed(provider)||value.length()>512)throw new IllegalArgumentException();putKey(provider,value);reply(request,true,"Saved");}catch(Exception e){reply(request,false,"Could not securely save the API key.");}});}
         @JavascriptInterface public void clearKeys(String request){io.execute(()->{try{if(!getSharedPreferences("secure_keys",MODE_PRIVATE).edit().clear().commit())throw new IOException("Credential removal failed.");KeyStore ks=KeyStore.getInstance("AndroidKeyStore");ks.load(null);if(ks.containsAlias(KEY_ALIAS))ks.deleteEntry(KEY_ALIAS);reply(request,true,"Cleared");}catch(Exception e){reply(request,false,"Could not clear keys.");}});}
         @JavascriptInterface public void requestAI(String request,String provider,String payload){io.execute(()->{HttpURLConnection conn=null;try{
@@ -106,5 +117,9 @@ public class MainActivity extends Activity {
         }catch(Exception e){reply(request,false,"AI unavailable. Check connection, API key and free quota.");}finally{if(conn!=null)conn.disconnect();}});}
         @JavascriptInterface public void exportFile(String request,String filename,String content){runOnUiThread(()->{if(exportRequest!=null){reply(request,false,"Another export is in progress.");return;}if(content.length()>100_000_000){reply(request,false,"Export exceeds size limit.");return;}exportRequest=request;exportContent=content;try{Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType(filename.endsWith(".json")?"application/json":"application/x-yaml");i.putExtra(Intent.EXTRA_TITLE,filename);startActivityForResult(i,EXPORT_FILE);}catch(Exception e){exportRequest=null;exportContent=null;reply(request,false,"Could not open the document picker.");}});}
     }
-    @Override protected void onDestroy(){if(web!=null){web.removeJavascriptInterface("WardrobeNative");web.destroy();web=null;}io.shutdownNow();super.onDestroy();}
+    private void weatherRequest(String request,String url){weatherIo.execute(()->{HttpURLConnection conn=null;try{
+        conn=(HttpURLConnection)new URL(url).openConnection();conn.setConnectTimeout(10000);conn.setReadTimeout(15000);conn.setInstanceFollowRedirects(false);conn.setRequestProperty("Accept","application/json");conn.setRequestProperty("User-Agent","AI-Wardrobe");int code=conn.getResponseCode();if(code!=200){reply(request,false,code==429?"Weather request limit reached. Try again later.":"Weather unavailable. Try again later.");return;}
+        try(InputStream in=conn.getInputStream();ByteArrayOutputStream out=new ByteArrayOutputStream()){byte[] buffer=new byte[4096];int n;while((n=in.read(buffer))!=-1){if(out.size()+n>300000)throw new IOException("Weather response too large");out.write(buffer,0,n);}reply(request,true,out.toString("UTF-8"));}
+    }catch(Exception e){reply(request,false,"Weather unavailable. Check your connection and try again.");}finally{if(conn!=null)conn.disconnect();}});}
+    @Override protected void onDestroy(){if(web!=null){web.removeJavascriptInterface("WardrobeNative");web.destroy();web=null;}io.shutdownNow();weatherIo.shutdownNow();super.onDestroy();}
 }

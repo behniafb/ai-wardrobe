@@ -1,5 +1,43 @@
 # AI Wardrobe - full Codex project handoff
 
+**Current owner decisions, 4 December 2026:** the owner confirmed successful
+0.2.0 backup/import and restart preservation after personally reinstalling for a
+signer mismatch; there were no pending drafts. They re-entered their Groq key.
+They requested faster photo-heavy pages (initial eight items, lazy append on
+scroll), a selection checklist before reanalysis with Select all, Old (کهنه)
+excluded from suggestions but manually wearable, corrected outfit AI and current/
+next-week weather. They selected city search without GPS and a separate app beside
+0.2.0 for the signing transition. These choices are approved.
+
+The v0.3.0 Preview iteration on `feature/wardrobe-speed-weather` continues the
+verified photo/P0 branches; it is not a stack rewrite. New sources add disposable
+local thumbnails, eight-item incremental lists, targeted queue updates preserving
+review choices, selected-ID reanalysis and per-job thresholds. The original state,
+image bytes, stable IDs, schema v1 and Android asset origin are retained. The
+thumbnail database is disposable and never exported. Export projection avoids
+cloning queues/caches/private settings before discarding them.
+
+Old is a separate manual-wear state: automatic eligibility remains Ready/Worn;
+manual wearability includes Old and preserves Old after wear. AI uses saved
+preferences, richer bounded garment metadata and actual Planner-date weather,
+strict Groq JSON output/low reasoning, independent ID/status checks and a visible
+AI/local source label. A balanced candidate set preserves included IDs/core slots
+within 64 records and 12 KB metadata. Weather uses explicit city selection and
+Open-Meteo current/14-day forecasts, fixed native endpoints, cache/offline states
+and C/F conversion. Imported city metadata does not enable weather automatically.
+Photos/keys/location coordinates are excluded from AI styling requests.
+
+Preview is `com.aiwardrobe.app.preview`, versionCode 3, label AI Wardrobe Preview.
+CI builds an unsigned candidate; `scripts/verify_preview.py` checks provenance and
+`scripts/sign_preview.py` signs locally with one retained key in ignored `.signing/`.
+The public certificate pin is `app/preview-signing.sha256`. Missing key files must
+block signing rather than create a replacement. No cloud secret/broader GitHub
+permission is required. Keep 0.2.0 installed; import a private full recovery backup
+into Preview once, then verify records/photos and configure optional AI/weather.
+The historical signing-gate notes below are superseded by this approved route.
+Actual tests/build/delivery evidence is recorded in the progress log; native
+device operation, update and live Groq quality remain separate from browser mocks.
+
 **Baseline:** v0.1.0 Android-first working MVP source, as delivered on 30 November 2026.  
 **Purpose:** continue development of the existing application; do not restart from a blank project or redesign the approved theme.  
 **Audience:** Codex / coding agent acting as senior Android engineer, UX engineer and product architect.  
@@ -179,14 +217,15 @@ Search clothing name/category/color/brand/style and saved outfits where relevant
 
 ## 7. Authoritative product logic and data invariants
 
-| Clothing status | Currently wearable / recommended? | Recommendation treatment |
-|---|---|---|
-| Ready | Yes | Preferred |
-| Worn | Yes | Lower priority; encourage variety |
-| Dirty | No | Excluded |
-| Washing | No | Excluded |
-| Drying | No | Excluded |
-| Needs Repair | No | Excluded |
+| Clothing status | Automatic recommendation | Manual wear | Treatment |
+|---|---|---|---|
+| Ready | Yes | Yes | Preferred |
+| Worn | Yes | Yes | Lower priority; encourage variety |
+| Old (کهنه) | No | Yes | Deliberate manual selection; stays Old after wear |
+| Dirty | No | No | Excluded until status changes |
+| Washing | No | No | Excluded until status changes |
+| Drying | No | No | Excluded until status changes |
+| Needs Repair | No | No | Excluded until status changes |
 
 A wear action validates all referenced items against live state, records date/outfit/item IDs, and updates last-worn data/status, typically Worn. Allow individual overrides. Do not confuse eligibility with ranking: Worn can be recommended when appropriate. Explicit include/avoid preferences must be honored or explain no valid combination. Do not bypass eligibility in AI outputs or a saved outfit's actual wear action. Future planning is intentionally different and can reference unavailable items, with a clear warning. Marking a garment Dirty/Washing/etc. immediately changes recommendations. Cached suggestions must be revalidated. Never fabricate unavailable or nonexistent item IDs. If wardrobe lacks a compatible top/bottom/shoes or no eligible combination, guide user to add items, adjust preferences or update status.
 

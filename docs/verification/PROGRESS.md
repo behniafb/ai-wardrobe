@@ -167,3 +167,80 @@ was asked about a separate preview alongside the original, or an available origi
 private signer. This decision remains pending. See [upgrade safety](UPGRADE_SAFETY.md)
 for backup/validation and retained future signing requirements. Device installation,
 in-place update and real native inference remain open gates.
+
+## 4 December 2026 — v0.3.0 Preview, performance, Old, AI and weather
+
+Owner feedback: 0.2.0 backup/import and restart preserved real records/photos
+after they personally reinstalled for the signature mismatch. No drafts remained.
+Groq was reconfigured. They requested initial eight-item lazy photo lists,
+selected-only reanalysis, Old (کهنه), outfit AI fixes and current/next-week weather.
+They approved city search without GPS and a separately identified application for
+the retained-signing transition. Their 0.2.0 phone installation/data was not
+accessed or changed by development tools.
+
+Implementation on `feature/wardrobe-speed-weather`:
+
+- Local 320px WebP thumbnails, at most two concurrent decodes, bounded disposable
+  thumbnail/Blob URL caches, no original image payloads in list HTML. Wardrobe,
+  processing, checklist, drafts, saved outfits, care lists and manual selection
+  start at eight rows and append eight on scroll or Load more. Original images
+  remain in the v1 authoritative state; full viewers use originals/current full photos.
+- Real processing route avoids rendering Today first. Job progress patches affected
+  rows/header, retains review DOM/choices/focus, and avoids rebuilding Wardrobe.
+  Draft completion patches its card/summary; export projects private/heavy runtime
+  fields out before cloning. No authoritative-image storage migration is introduced.
+- Initially unchecked reanalysis checklist, search/category, Select all matching,
+  Clear selection, stable-ID selection across lazy batches, exact selected count,
+  selected-only queue and per-job similarity thresholds. Original/metadata review,
+  stale-edit protection, quota recovery and provider consent are retained.
+- Separate automatic eligibility (Ready/Worn) from actual wearability (Ready/Worn/
+  Old). Manual wear retains Old unless changed; AI/local/Today automatic suggestions
+  exclude Old. Stable references/export/import/restart are regression tested.
+- Shared date/profile/weather styling context; richer bounded metadata and balanced
+  candidates preserve required IDs/core slots. Limit 64 candidates/12 KB UTF8 metadata;
+  strict Groq JSON output, low reasoning, 3072 completion budget, explicit
+  truncation/refusal/invalid-output errors and persistent honest local fallback.
+  Planner passes its actual date; blank temperature overrides use that day's weather.
+- Explicit city selection and Open-Meteo current/14-day forecasts, C/F conversion,
+  cache/staleness/offline/manual fallback, fixed native HTTPS methods and separate
+  weather executor. Imported city metadata does not grant network consent. Weather
+  exports contain location only; AI styling contains weather summary without location
+  coordinates, profile names/free-form notes, garment images or credentials. Public Berlin sample endpoint
+  returned HTTP200/14days with the exact request variables; no owner location was used.
+- Separate Preview package `com.aiwardrobe.app.preview`, code3, label AI Wardrobe
+  Preview. CI builds unsigned candidates; provenance verification precedes local
+  signing with a retained RSA key and encrypted Windows-user password in ignored
+  `.signing/`. Public certificate pin committed; no signing secret uploaded.
+
+Local verification on the integrated source passed:
+
+```text
+python build_web.py
+node --test tests/core.test.cjs tests/analysis.test.cjs tests/styling.test.cjs tests/weather.test.cjs
+  46/46 PASS
+python tests/vendor_integrity_test.py             7 pinned files PASS
+python tests/browser_test.py                      PASS
+python tests/extended_browser_test.py             PASS
+python tests/persistence_browser_test.py          PASS
+python tests/photo_browser_test.py                PASS (real worker/WASM/model)
+python tests/photo_queue_browser_test.py          PASS
+python tests/weather_browser_test.py              PASS
+python tests/performance_browser_test.py          PASS
+python tests/stylist_browser_test.py              PASS
+```
+
+The synthetic 200-record/789KiB-photo desktop probe rendered the initial eight
+Wardrobe cards in 37ms with 6009 bytes of HTML. This measures rendering overhead,
+not native Android frame rate or real-owner database loading. Tests preserve old
+card nodes and review choices, exercise selected-only processing/restart, explicit
+weather consent/cache, strict actual request bodies, Old manual wear and persistent
+AI fallback for 401/429/truncation/refusal/malformed/invalid IDs. All online AI
+responses are synthetic. Initial test failures were fixture issues (stale bundle,
+ambiguous duplicate buttons and invalid demo references after replacing the synthetic
+inventory); they were corrected without weakening behavior assertions. Node's
+sandbox `spawn EPERM` needed normal test process permission, not a code workaround.
+
+Retained signing key initialization/reuse and the pinned certificate were verified
+locally without exposing private data. Android compilation/signature/delivery evidence
+will follow the new Actions run; native device performance, install/update, weather
+bridge and live Groq quality remain separate owner/device checks.
