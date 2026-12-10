@@ -1,5 +1,24 @@
 # AI Wardrobe - full Codex project handoff
 
+**Next-release requests, 10 December 2026 (planned, not implemented):** the owner
+requested implementation of the accepted UI-first plan plus complete local garment
+metadata, weather-appropriate Today suggestions, preset/custom multi-select tags,
+fit exclusions separate from laundry, and optional outfit names with suggestions.
+The owner selected new variations for garment replacement, in-app unmatched-photo
+reminders and a free online single-garment try-on pilot with explicit consent.
+Application implementation remains gated on concrete UI sketch review. The
+[next-release contract](docs/product/NEXT_RELEASE_REVIEW.md) records exact behavior,
+schema-v2/legacy-photo safeguards, acceptance checks and the fresh baseline recheck;
+it supersedes conflicting historical rules for those affected flows. Existing
+source/APK behavior below remains v0.3.0 Preview until implemented and verified.
+
+The [interactive UI review](docs/design/next-release/README.md) contains 18 linked
+screens and editable HTML/CSS/JS sources. Native Figma completion is blocked by
+the Starter tool-call limit; the local prototype is offered at the same owner
+review gate. It uses only illustrative assets and isolated demo storage. Its
+weather, photo pickers and AI generation are explicitly simulated. No application
+source/schema migration or new APK has been implemented in this review stage.
+
 **Current owner decisions, 4 December 2026:** the owner confirmed successful
 0.2.0 backup/import and restart preservation after personally reinstalling for a
 signer mismatch; there were no pending drafts. They re-entered their Groq key.

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>AI Wardrobe · Next release UI review</title>
+  <link rel="stylesheet" href="review.css">
+  <script defer src="review.js"></script>
+</head>
+<body>
+  <header class="review-header">
+    <div><p class="review-eyebrow">AI Wardrobe / next release</p><h1>Make everyday dressing easier.</h1></div>
+    <div class="review-label">Interactive design review <span>Demo data · no uploads or AI calls</span></div>
+  </header>
+  <div class="review-workspace">
+    <aside class="review-sidebar" aria-label="Design screens">
+      <div class="sidebar-title"><span>18 screens</span><button id="reset-demo" type="button">Reset demo</button></div>
+      <label class="mobile-select">Review screen<select id="screen-select"></select></label>
+      <nav id="screen-list" aria-label="Screen selector"></nav>
+    </aside>
+    <main class="review-stage">
+      <div class="phone" aria-label="Android portrait design preview">
+        <div class="status-bar"><span>9:41</span><span class="status-icons">●●● <span>▰</span></span></div>
+        <div id="phone-screen" tabindex="-1"></div>
+        <nav id="bottom-nav" aria-label="Main app navigation"></nav>
+        <div id="toast" role="status" hidden></div>
+        <div class="gesture-handle" aria-hidden="true"></div>
+      </div>
+    </main>
+    <aside class="review-notes" aria-label="Review notes">
+      <div class="note-card"><p class="review-eyebrow" id="screen-number"></p><h2 id="review-title"></h2><p id="review-copy"></p><div id="review-actions"></div></div>
+      <div class="note-card quiet"><h3>What is real here?</h3><p>Navigation, selections, custom tags, fit, name editing and photo matching work in this isolated demo.</p><p>Weather, people photos, AI and native pickers are simulated. No real photos are requested and nothing is uploaded.</p></div>
+      <p class="review-footer">Approved light theme · 390 × 844 Android layout<br>Changes here do not affect your installed app.</p>
+    </aside>
+  </div>
+</body>
+</html>

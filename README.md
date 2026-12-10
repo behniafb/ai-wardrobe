@@ -2,6 +2,18 @@
 
 Android-first, local-first personal wardrobe and outfit planner. This is a working first implementation of the approved UX, not a production release. The interface follows the approved warm ivory / sage olive design with simple cards, garment photos, five bottom-navigation tabs, and no redundant Quick Actions dashboard.
 
+Next-release planning (10 December 2026): see the
+[UI review and implementation contract](docs/product/NEXT_RELEASE_REVIEW.md) for
+weather/fit-aware suggestions, preset/custom tags, optional outfit names, Size,
+photo zoom/replacement, dated unmatched photos and a free single-garment try-on
+pilot. These are planned features; application changes await concrete sketch
+review. The contract also records the executed baseline checks and local-build
+blocker, separately from the existing verified v0.3.0 APK below.
+
+The [18-screen interactive review](docs/design/next-release/index.html) is ready
+for owner feedback; see its [instructions](docs/design/next-release/README.md).
+It is an isolated demo with simulated weather/pickers/AI, not an app update.
+
 Current iteration (4 December 2026): eight-item initial image lists with lazy
 scroll loading and local thumbnail caching; selected-only reanalysis; **Old (کهنه)**
 for manually wearable clothes excluded from automatic suggestions; corrected AI
@@ -97,7 +109,7 @@ encrypted password. Back up the keystore and keep its password separately in you
 password manager. `python scripts/sign_preview.py copy-password` copies it locally
 without printing it. No cloud signing secret or broader GitHub access is needed.
 
-GitFlow uses main/develop and short-lived feature branches. Current work is on feature/wardrobe-speed-weather, stacked on the verified photo/P0 branch pending integration. Actions are pinned, use read-only checkout credentials and retain synthetic artifacts for 14 days. The earlier hosted debug signers are historical; Preview deliveries use the retained local signer described above. No release tag or production-store publication is implied.
+GitFlow uses main/develop and short-lived feature branches. The v0.3.0 source is on feature/wardrobe-speed-weather, stacked on the verified photo/P0 branch pending integration. The next-release design review is on feature/next-release-ui-review. Actions are pinned, use read-only checkout credentials and retain synthetic artifacts for 14 days. The earlier hosted debug signers are historical; Preview deliveries use the retained local signer described above. No release tag or production-store publication is implied.
 
 ## Main product flows
 

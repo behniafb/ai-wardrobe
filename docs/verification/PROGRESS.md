@@ -290,3 +290,53 @@ was made. Source is pushed, ready for
 the draft body is saved in ignored local verification storage. No merge or release
 tag/publication was performed. Phone installation/update, frame rate, native
 weather/picker/Keystore behavior and live Groq quality remain owner/device gates.
+
+## 10 December 2026 — next-release UI review and baseline recheck
+
+Created an isolated [18-screen interactive design review](../design/next-release/README.md)
+and the [implementation contract](../product/NEXT_RELEASE_REVIEW.md). The design
+covers weather-aware Today, Size/Fit, preset/custom metadata tags, optional outfit
+names, garment zoom/replacement variations, dated unmatched style photos and the
+single-garment try-on pilot. These are review simulations, not shipped features.
+Only illustrative garment crops are included; no owner photos, keys or exports.
+
+The original UI-before-code review gate remains pending owner feedback. Figma
+tool access reached its Starter call limit after creating an isolated empty
+review section and light tokens/styles. No new native Figma screens are complete;
+existing screens were not changed. The browser automation connection was also
+unavailable. The local editable prototype is the review fallback, without a paid
+plan or changed application architecture.
+
+Executed baseline checks: 46 domain tests, all seven vendor integrity pins and all
+eight browser suites passed. Standard Node test child spawning was blocked by the
+sandbox; loading the same node:test suites directly in one process passed. The
+browser suites used the existing local Playwright package with subprocess access,
+synthetic fixtures and blocked external calls. The synthetic 200-photo fixture
+reported 34 ms rendering and 6,009 bytes initial HTML, with initial-eight/lazy
+loading and preserved originals. This is not a native-phone performance result.
+
+In-memory web-bundle regeneration matched tracked HTML. Cached CI candidate
+archives/source/vendor digests were rechecked; the existing signed v0.3.0 delivery
+again passed official apksigner v2/v3 and the committed certificate pin. No private
+signing credentials were accessed. A new offline local Gradle attempt failed
+resolving uncached AGP 8.7.3, and no Android SDK was found/configured. No new APK,
+device installation/update or live provider inference is claimed.
+
+Prototype verification passed all 18 desktop/mobile routes, no horizontal overflow,
+custom Persian tag/Size/Fit persistence, blank outfit names, dated unmatched photo
+matching, fresh variation IDs with unchanged original photos, consent/quota/cancel
+states and an application-storage sentinel. Independent checks also passed the
+downloadable single-file HTML offline with browser storage disabled. No external
+requests or uncaught JavaScript errors occurred. Photos/pickers/weather and AI
+results remain explicitly illustrative; no inference or personal upload occurred.
+
+Confirmed an existing application bug for the next implementation: at apparent
+3°C the local recommender can choose Summer shorts, the AI candidates include
+them, and AI-result validation accepts them. Current cold handling only adds an
+outer layer. Shared thermal/fit checks and actual Today date are specified in the
+review contract; the application fix is still pending the UI review gate.
+
+Work is isolated on `feature/next-release-ui-review`, stacked on the verified
+`c7a3d03` baseline pending earlier integration. Application sources, package,
+signer, schema and the owner's untracked `.vscode/` work are unchanged. No public
+push, merge, release tag or distribution was performed in this review stage.
