@@ -20,3 +20,47 @@ body:has(#storage-status:not([hidden])) #nav{display:none}
 .photo-job-thumb{width:64px;height:80px;flex:none}.photo-job-thumb .photo{width:100%;height:100%}.collection-more{grid-column:1/-1;width:100%;text-align:center}.photo-selection-row{align-items:center}.photo-selection-row input[type=checkbox]{width:22px;height:22px;flex:none}
 
 .photo-select-row input[type=checkbox]{width:22px;height:22px;flex:none;accent-color:var(--accent)}
+
+/* Outfit decisions, garment choices and the style photo journal. */
+.tag-picker{min-inline-size:0;margin:0;padding:0;border:0}
+.tag-picker legend{padding:0;margin-bottom:6px;font-weight:650;font-size:13px}
+.tag-options{display:flex;flex-wrap:wrap;gap:6px}
+.tag-picker .muted{margin-top:5px}
+.tag-chip,.fit-option .chip{min-height:44px;white-space:normal;overflow-wrap:anywhere;max-width:100%}
+.custom-tag{margin-top:6px;border:0;background:transparent;padding:0}
+.custom-tag summary{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;border:1px dashed var(--line);border-radius:24px;color:var(--accent-dark);cursor:pointer}
+.custom-tag .row{margin-top:6px}
+.custom-tag input{min-width:0;flex:1;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:9px 10px}
+.fit-option{display:inline-flex;position:relative;cursor:pointer}
+.fit-option input{position:absolute;opacity:0;width:1px;height:1px}
+.fit-option input:checked+.chip{background:var(--sage);border-color:var(--accent);color:var(--accent-dark)}
+.fit-option input:checked+.chip::before{content:'✓';margin-right:5px}
+.fit-option input:focus-visible+.chip{outline:2px solid var(--accent);outline-offset:3px}
+.pill.fit{background:var(--rose);color:#803d32}
+.garment-photo-button{display:block;min-width:0;width:100%;padding:0;cursor:zoom-in}
+.outfit-card{width:100%;margin-bottom:8px}
+.outfit-hero{margin-top:0}
+.composition-row>.garment-photo-button{width:64px;flex:none}
+.composition-row .photo{height:64px}
+.builder-slot{justify-content:flex-start;text-align:left;padding:0}
+.today-ai-actions{margin-top:4px}
+.file-pick{display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer}
+.style-photo-thumb,.style-photo-expanded{display:block;padding:0;width:100%}
+.style-journal .photo{height:148px}
+.style-photo-expanded .photo{height:min(50vh,420px)}
+.style-photo-expanded .photo img{object-fit:contain}
+.tryon-photos .photo,.tryon-photos .placeholder{height:clamp(128px,38vw,240px);margin-top:6px}
+.tryon-photos .photo img{object-fit:contain}
+.tryon-progress{width:100%;accent-color:var(--accent)}
+.replacement-compare .panel{min-width:0;margin:0}
+.replacement-compare .photo{height:144px}
+#modal.fullscreen-photo{background:var(--bg);color:var(--ink)}
+.viewer-toolbar{min-height:64px;gap:8px}
+.viewer-toolbar strong{overflow-wrap:anywhere}
+.viewer-scroll{height:calc(100dvh - 106px);overflow:hidden;touch-action:none;user-select:none;align-items:center;justify-content:center;outline-offset:-3px}
+.viewer-scroll img{width:100%;height:100%;max-height:none;object-fit:contain;pointer-events:none;transform-origin:center}
+.viewer-scale{text-align:center;padding:6px;margin:0;color:var(--muted);font-size:13px}
+.item-main-photo{height:240px;margin-bottom:12px}
+.garment-detail{overflow-wrap:anywhere;align-items:flex-start}
+.garment-detail>span:last-child{text-align:right;min-width:0}
+.import-diff{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px}

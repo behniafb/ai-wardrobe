@@ -56,8 +56,16 @@ jobs:
           python tests/weather_browser_test.py
           python tests/performance_browser_test.py
           python tests/stylist_browser_test.py
+          python tests/next_release_browser_test.py
       - name: Build and lint Android
         run: bash ./gradlew --no-daemon :app:assemblePreview :app:lintPreview
+      - name: Exercise the native try-on image address guard
+        run: |
+          android_jar="$ANDROID_HOME/platforms/android-35/android.jar"
+          mkdir -p "$RUNNER_TEMP/wardrobe-native-tests"
+          javac -cp "$android_jar" -d "$RUNNER_TEMP/wardrobe-native-tests" \
+            app/src/main/java/com/aiwardrobe/app/TryOn.java tests/TryOnAddressTest.java
+          java -cp "$RUNNER_TEMP/wardrobe-native-tests:$android_jar" com.aiwardrobe.app.TryOnAddressTest
       - name: Verify the unsigned preview candidate
         run: |
           mkdir -p app/build/reports

@@ -1,25 +1,22 @@
 # Next release: UI review and implementation contract
 
-Updated 10 December 2026. This document consolidates the owner's accepted plan
-and latest requests. It describes **planned behavior, not shipped features**.
-It supersedes conflicting historical requirements for the affected flows only.
+Updated 11 December 2026. This is the agreed implementation contract for Preview
+0.4.0. It supersedes earlier requirements in the flows described below. See
+[development progress](../verification/PROGRESS.md) for what has been verified.
 
-## Review gate and delivery order
+## Design review and delivery order
 
-The owner requested editable UI sketches before application implementation.
-Application source changes remain gated on review of the concrete screens and
-flows. The intended design destination is the existing private file; keep its
-URL out of this public repository. The native Figma tool reached its Starter
-call limit during setup, so a local interactive review prototype is the review
-fallback. It is not a completed native Figma design or an implemented application.
-The owner may review/edit the prototype and accept the UI at the same gate.
+The owner's interactive UI review used the local prototype after the Figma tool
+reached its call limit. The owner then authorized implementation and prioritized
+AI suggestions, personal try-on and their supporting wardrobe data. The prototype
+remains available as a design reference.
 
 1. Review the sketches for the flows below, including empty, loading, failure,
    quota and cancel states. Preserve the approved ivory/olive light theme, five
    bottom destinations and simple Today screen; do not add a Quick Actions panel.
-2. Implement the accepted daily-use and data-integrity work incrementally in the
-   existing Java WebView/shared JavaScript architecture.
-3. Validate a free single-garment try-on pilot before enabling real generation.
+2. Deliver AI-first suggestions and validate the free single-garment try-on pilot
+   in the existing Java WebView and shared JavaScript architecture.
+3. Implement the accepted daily-use and data-integrity work.
 4. Deliver a verified, locally signed Preview APK, then complete device/update
    checks. CI, browser mocks and device/provider evidence remain separate.
 
@@ -150,10 +147,10 @@ The owner may review/edit the prototype and accept the UI at the same gate.
 
 The owner selected a one-garment pilot before full-outfit rendering and explicitly
 consented to a free online option with informed consent for each selected upload.
-FASHN VTON 1.5's official public Hugging Face demo is the first candidate; this is
-not its commercial API. Recheck official endpoint, license, privacy and free-use
-conditions on implementation day. Prior metadata research is not evidence of
-successful generation or guaranteed future service availability.
+Preview uses FASHN VTON 1.5's [official public Hugging Face demo](https://huggingface.co/spaces/fashn-ai/fashn-vton-1.5).
+On 11 December 2026 the demo API returned an image for a top and a bottom using
+its public example inputs and anonymous access. Availability and quota can vary
+by session and connection.
 
 - Initially support a selected top or bottom, with the originating outfit/date
   retained. Do not claim whole-outfit, shoes/accessories or accurate-fit support.
@@ -173,10 +170,9 @@ successful generation or guaranteed future service availability.
   cancellation is best effort. Preserve originals and label results AI preview.
   Provide original/result comparison and an explicit separate Save image action;
   generated previews never enter the real-wear photo journal automatically.
-- Enable real generation only after approved UI, adversarial bridge/mock tests and
-  a nonpersonal-image upload/queue/result/device feasibility test. Otherwise retain
-  an honest unavailable state and record the blocker. Live tests do not use owner
-  photos, keys or paid credits.
+- Preview's Android opt-in flow is the device feasibility pilot. The live provider
+  smoke test uses public example images, and automated bridge tests use synthetic
+  fixtures. Record device results separately before advancing beyond Preview.
 
 ## Release acceptance and remaining roadmap
 
@@ -188,7 +184,7 @@ history snapshots, v1-to-v2 migration/restart/failure recovery, capture matching
 deletion and JSON/YAML round-trips with and without images. Test try-on consent,
 quota, malformed results, external URLs, interruption and cancel races separately.
 
-Use the existing test commands, all eight browser suites, Android build/lint and
+Use the existing test commands, all nine browser suites, Android build/lint and
 candidate provenance checks. Installable deliveries must be locally signed using
 the retained pinned Preview identity, with increasing versionCode; GitHub Actions
 continues producing unsigned candidates, not installers. Never uninstall the

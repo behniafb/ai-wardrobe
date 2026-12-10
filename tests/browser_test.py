@@ -24,19 +24,20 @@ with app_origin() as origin, sync_playwright() as p:
     # Add manual item.
     page.evaluate('setTab("wardrobe")');page.get_by_role('button',name='Add item',exact=True).click();page.get_by_role('button',name='Enter manually',exact=False).click();page.get_by_label('Name',exact=True).fill('Test polo');page.get_by_label('Category',exact=True).select_option('Shirts');page.get_by_role('button',name='Save clothing item').click();page.get_by_label('Search wardrobe').fill('Test polo');page.get_by_text('Test polo',exact=True).wait_for()
     # Attach a photo, then reattach to another outfit, verify persist.
-    page.evaluate('setTab("today")');page.get_by_role('button',name='Add outfit photo').click();pic=base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLttAAAAABJRU5ErkJggg==');page.locator('input[data-file=attach]').set_input_files({'name':'test.png','mimeType':'image/png','buffer':pic});page.wait_for_function('() => state.outfits.some(o=>o.photos.length>0) && !interactionPending');page.get_by_role('button',name='View all').click();page.get_by_text('View or reattach').first.click();page.locator('dialog').get_by_role('button',name='Close').click()
+    page.evaluate('setTab("today")');page.get_by_role('button',name='Add outfit photo').click();pic=base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLttAAAAABJRU5ErkJggg==');page.locator('input[data-file=attach]').set_input_files({'name':'test.png','mimeType':'image/png','buffer':pic})
+    page.get_by_role('button',name='Save photo',exact=True).click();page.wait_for_function('() => state.captures.length===1 && !interactionPending');page.get_by_role('button',name='View all').click();page.locator('[data-action=style-photo]').first.click();page.get_by_role('heading',name='Style photo',exact=True).wait_for()
     # Planner context and unavailable outfit permitted.
     page.evaluate('setTab("planner")');page.get_by_role('button',name='Plan outfit',exact=True).first.click();page.get_by_label('Date',exact=True).fill('2026-12-05');page.get_by_label('Occasion',exact=True).fill('Dinner');page.get_by_label('Saved outfit',exact=True).select_option(index=1);page.get_by_role('button',name='Save plan').click();page.get_by_text('Dinner',exact=False).first.wait_for();assert page.evaluate('state.plans.some(p=>p.date==="2026-12-05" && p.occasion==="Dinner")')
     # Export and import JSON.
     page.locator('#nav').get_by_role('button',name='Profile').click();page.get_by_role('button',name='Data management',exact=False).click();with_export=None
     with page.expect_download() as info: page.get_by_role('button',name='Export JSON').click()
-    download=info.value; data=json.loads(Path(download.path()).read_text());assert 'settings' not in data;assert any(o['photos'] for o in data['outfits']);data['items'][0]['name']='Updated from import';page.locator('input[data-file=import]').set_input_files({'name':'wardrobe.json','mimeType':'application/json','buffer':json.dumps(data).encode()});settled(page);page.get_by_role('button',name='Confirm import').click()
+    download=info.value; data=json.loads(Path(download.path()).read_text());assert 'settings' not in data;assert len(data['captures']) == 1 and data['captures'][0]['outfitId'] is None;data['items'][0]['name']='Updated from import';page.locator('input[data-file=import]').set_input_files({'name':'wardrobe.json','mimeType':'application/json','buffer':json.dumps(data).encode()});settled(page);page.get_by_role('button',name='Confirm import').click()
     # Import mutates memory before save completes; Wardrobe returns only after the commit.
     page.get_by_label('Search wardrobe').wait_for();settled(page)
     assert page.evaluate('state.items.some(i=>i.name==="Updated from import")')
     # Reload the real origin and verify committed IndexedDB data, not just memory.
     page.reload();page.wait_for_function('() => state.onboarded')
-    assert page.evaluate('state.items.some(i=>i.name==="Updated from import")');assert page.evaluate('state.outfits.some(o=>o.photos.length>0)')
+    assert page.evaluate('state.items.some(i=>i.name==="Updated from import")');assert page.evaluate('state.captures.length===1')
     # No horizontal overflow and no runtime errors.
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1');assert not errors,errors
     print('PASS: sample onboarding, direct wear, wardrobe search, status, edit, manual add, real outfit photo attach, gallery, planner, JSON export/import, IndexedDB reload, mobile width and no uncaught JS errors')

@@ -67,3 +67,37 @@ test('recovery draft validation rejects malformed metadata and duplicate garment
  for(const bad of [{...draft,status:'unknown'},{...draft,item:{...draft.item,images:['data:image/svg+xml;base64,AAAA']}},{...draft,error:{}},{...draft,item:{...draft.item,category:'Fake'}}])assert(C.validateImport({version:1,drafts:[bad]}).errors.length);
  assert(C.validateImport({version:1,drafts:[draft,{...draft,id:'other'}]}).errors.some(e=>e.includes('clothing ID')));assert(C.validateImport({version:1,items:[{...draft.item,name:'Saved'}],drafts:[draft]}).errors.some(e=>e.includes('clothing ID')));
 });
+
+test('version 1 state upgrades with unchanged originals, references, preferences and pending drafts',()=>{
+ const original=fixture(),photo='data:image/png;base64,AAAA';
+ original.version=1;delete original.captures;
+ for(const garment of original.items){delete garment.fit;delete garment.warmth;delete garment.size;}
+ original.items[0].style='Smart casual, مهمانی';
+ original.items[0].images=[photo];original.items[0].originalImages=[photo];
+ original.outfits.push(C.outfit({id:'old',name:'Old outfit',itemIds:['top-r','bottom','shoes'],photos:[photo]}));
+ original.plans.push({id:'p',date:'2026-12-11',outfitId:'old'});
+ original.drafts.push({id:'d',status:'pending',item:C.item({id:'new',images:[photo]})});
+ original.settings.aiEnabled=true;
+ const before=JSON.stringify(original),upgraded=C.hydrate(original);
+ assert.equal(JSON.stringify(original),before);assert.equal(upgraded.version,2);assert.deepEqual(upgraded.captures,[]);
+ assert.equal(upgraded.items[0].fit,'unspecified');assert.equal(upgraded.items[0].size,'');
+ assert.equal(upgraded.items[0].style,'Smart casual, مهمانی');assert.deepEqual(upgraded.items[0].originalImages,[photo]);
+ assert.deepEqual(upgraded.outfits,original.outfits);assert.deepEqual(upgraded.plans,original.plans);
+ assert.deepEqual(upgraded.drafts,original.drafts);assert.deepEqual(upgraded.settings,original.settings);
+});
+
+test('dated style photos and blank outfit names round-trip and require valid references',()=>{
+ const s=fixture(),image='data:image/jpeg;base64,AAAA';
+ const o=C.outfit({id:'o',itemIds:['top-r','bottom','shoes']});s.outfits.push(o);
+ s.captures=[{id:'photo-a',date:'2026-12-10',outfitId:o.id,image},{id:'photo-b',date:'2026-12-10',outfitId:null,image}];
+ const full=C.fromYAML(C.toYAML(C.exportData(s))),restored=C.applyImport(C.empty(),C.validateImport(full));
+ assert.equal(restored.outfits[0].name,'');assert.equal(C.outfitLabel(o,s),'Ready shirt + Jeans');assert.deepEqual(restored.captures,s.captures);
+ const metadata=C.exportData(s,false);assert(!JSON.stringify(metadata).includes('data:image/'));
+ metadata.captures[0].outfitId=null;
+ const merged=C.applyImport(s,C.validateImport(metadata,s));assert.equal(merged.captures[0].outfitId,null);assert.equal(merged.captures[0].image,image);
+ const withoutPhotos=C.validateImport(metadata);
+ assert.match(withoutPhotos.warn.join(' '),/no image bytes/);assert.equal(C.applyImport(C.empty(),withoutPhotos).captures.length,0);
+ assert(C.validateImport({...full,version:1}).errors.length);
+ assert(C.validateImport({...full,captures:[{...full.captures[0],date:'2026-02-31',outfitId:'missing'}]}).errors.length>=2);
+ assert.throws(()=>C.hydrate({...s,captures:[{...s.captures[0],image:null}]}),/damaged/);
+});

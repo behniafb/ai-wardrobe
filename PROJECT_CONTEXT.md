@@ -1,23 +1,25 @@
 # AI Wardrobe - full Codex project handoff
 
-**Next-release requests, 10 December 2026 (planned, not implemented):** the owner
-requested implementation of the accepted UI-first plan plus complete local garment
-metadata, weather-appropriate Today suggestions, preset/custom multi-select tags,
-fit exclusions separate from laundry, and optional outfit names with suggestions.
-The owner selected new variations for garment replacement, in-app unmatched-photo
-reminders and a free online single-garment try-on pilot with explicit consent.
-Application implementation remains gated on concrete UI sketch review. The
-[next-release contract](docs/product/NEXT_RELEASE_REVIEW.md) records exact behavior,
-schema-v2/legacy-photo safeguards, acceptance checks and the fresh baseline recheck;
-it supersedes conflicting historical rules for those affected flows. Existing
-source/APK behavior below remains v0.3.0 Preview until implemented and verified.
+**Preview 0.4.0, 11 December 2026:** the owner authorized implementation and
+prioritized AI suggestions and personal try-on. With a configured free provider,
+AI is the primary suggestion path on Today and in Stylist. Local suggestions
+cover offline use and quota interruptions. Today and Planner use their respective
+dates and check fit and weather. Outfit names are optional, with local and explicit
+AI suggestions; garment edits offer Size, Warmth, Fit and preset/custom tags.
+The photo journal supports unmatched dated captures. Outfit replacements can be
+saved as new variations. The Android try-on pilot previews a top or bottom with
+per-request photo consent and anonymous free FASHN access.
+
+The [implementation contract](docs/product/NEXT_RELEASE_REVIEW.md) records the
+accepted behavior and supersedes earlier plan details for these flows. The
+[progress log](docs/verification/PROGRESS.md) tracks build, provider and device
+evidence. The Preview package, retained certificate, asset origin and IndexedDB
+name/store stay stable. State/backup schema 2 accepts version 1 and preserves a
+pre-upgrade checkpoint for in-place migrations.
 
 The [interactive UI review](docs/design/next-release/README.md) contains 18 linked
-screens and editable HTML/CSS/JS sources. Native Figma completion is blocked by
-the Starter tool-call limit; the local prototype is offered at the same owner
-review gate. It uses only illustrative assets and isolated demo storage. Its
-weather, photo pickers and AI generation are explicitly simulated. No application
-source/schema migration or new APK has been implemented in this review stage.
+screens and editable HTML/CSS/JS reference sources. It uses illustrative assets,
+isolated demo storage and simulated inputs.
 
 **Current owner decisions, 4 December 2026:** the owner confirmed successful
 0.2.0 backup/import and restart preservation after personally reinstalling for a
@@ -223,9 +225,14 @@ F1 week/month calendar and upcoming outfits, days with/without plans, quick add.
 
 G1 useful entries for daily, occasion, weather, style specific clothing, new combinations and chat. G2 optional occasion, weather/temperature, season, style, formality, colors, include/exclude selected items; no requirement to fill everything. G3 several valid suggestions with images/item list, explanation, suitability, save/modify/regenerate. G4 conversational assistant for real wardrobe questions with text, eventual voice, contextual clothing and outfit preview cards. Use only wardrobe items actually owned unless user explicitly requests shopping ideas; do not invent inventory. Prefer local generation for simple suggestions. Online requests optional, explicit and validated. Conversational responses are advisory and must not mutate user data automatically.
 
-### H. Virtual try-on (H1-H5; secondary, unfinished)
+### H. Virtual try-on (H1-H5)
 
-H1 explain optional visualization; H2 choose camera/gallery/profile photo; H3 choose saved/generated/manual outfit while preserving originating outfit/photo context; H4 processing progress/cancel/failure; H5 original vs generated image, try another, save/share or return to outfit. Results must be labeled generated/approximate, not real wear or accurate fit; no automatic photo transfer and no real photo overwritten. Verify a truly free reliable generation provider and data policy before implementing. The text/vision LLMs in the baseline understand images but are not verified virtual try-on image generators. Until then show an honest unavailable state and retain local real-photo support.
+Preview supports the selected single top or bottom from a saved or suggested
+outfit, or a garment selected in Stylist. On Android the user chooses a personal
+photo, reviews which images will be uploaded, consents, then sees status and can
+cancel. The original and approximate generated preview appear side by side, with
+an explicit separate JPEG save. Full-outfit, direct camera and profile-photo
+inputs remain roadmap items.
 
 ### I. Profile and settings (I1-I6)
 
@@ -233,7 +240,14 @@ I1 optional profile photo/info, style preferences, settings, data management, sa
 
 ### J. Real outfit photos (post-brief addition; core, not virtual try-on)
 
-Attach one or multiple local photos of the actual user to a saved outfit, from Today/wear confirmation, saved outfit details or gallery. If a suggestion is not saved, explicitly save/reference it before attaching. Allow viewing thumbnails/full photo, adding more, deleting an attachment, and moving/reattaching to another saved outfit without duplicating or losing the picture. A gallery can show photos across outfits. Distinguish real photos from garment photos and generated try-on outputs in UI and storage. Real photos remain local and are never automatically sent to styling/metadata endpoints. Export/import should preserve attachments if selected; metadata-only import must not wipe existing photos. Verify after restart and export/import. MVP represents photos as arrays of encoded image strings within outfit records; stable photo IDs, timestamps, captions or attachment records may be a future migration if needed, not a requirement to rewrite now.
+Today, Planner, wear confirmation and outfit details accept one or more local
+style photos. A date is required for new captures. An outfit link can be added
+later from Needs matching. The journal supports fullscreen view, moving and
+explicit removal of photos. A saved outfit's deletion detaches its style photos.
+New captures have stable IDs, and legacy outfit photo arrays retain original
+images with unknown dates until matched or dated. Image-inclusive exports carry
+the associations. Metadata-only imports keep existing image bytes. Ordinary
+styling and image extraction do not upload style-journal photos.
 
 ### K. Shared search, filtering, controls
 
@@ -346,13 +360,14 @@ Useful code entry points (verify current function signatures in the actual file)
 - `app.js`: `openDB`, `load`, `save`, `navigate`, `back`, `setTab`, `render`; `today`, `wardrobe`, `wardrobeList`, `itemDetail`, `editItem`, `addPage`, `batchPage`, `laundry`; `savedOutfits`, `outfitDetail`, `builder`, `selectItems`, `planner`, `planPage`, `capturePlan`, `returnToPlan`; `stylist`, `generatePage`, `resultPage`, `chatPage`, `profile`, `preferencesPage`, `photoGallery`, `feedbackPage`, `historyPage`, `dataPage`, `previewPage`, `aiSettings`, `settingsPage`, `tryOnPage`; `showWear`, `statusModal`, `filterModal`, `ensureSaved`, `attachStart`, `photoView`, `compressPhoto`, `readPhotos`, `aiRequest`, `analyzeImage`, `consentAI`, `runBatch`, `availableMetadata`, `generateAI`, `localResults`, `action`, `submit`.
 - `MainActivity.java`: stable isolated asset origin `https://appassets.androidplatform.net/assets/index.html`; `WardrobeNative` JS interface; native `saveKey`, `clearKeys`, `requestAI`, `exportFile`; document picker, WebView navigation interception, Android back, AES-GCM key encryption via Android Keystore. Model allowlists exist in native bridge **and** JS. Change both consistently when upgrading models.
 
-### Data model and algorithm (schema version 1)
+### Data model and algorithm (schema version 2)
 
 The exact schema is the implementation, not an invented server contract. Start from `core.js`; see exports and tests for real records.
 
-- Root: `version:1`, `items`, `outfits`, `plans`, `wears`, `feedback`, `drafts`, `profile`, `settings`, `onboarded`.
-- Item: `id`, `name`, `category`, `status`, `brand`, `color`, `secondaryColors`, `material`, `pattern`, `style`, `season`, `formality`, `occasions`, `price`, `purchaseDate`, `notes`, `images`, `lastWorn`. Existing optional textual fields are strings, images are arrays.
-- Outfit: `id`, `name`, `itemIds`, `occasion`, `style`, `season`, `tags`, `notes`, `photos`. `itemIds` link to `items`; `photos` are real outfit photos, not garment images.
+- Root: `version:2`, `items`, `outfits`, `plans`, `wears`, `feedback`, `drafts`, `captures`, `profile`, `settings`, `onboarded`.
+- Items keep existing fields and add `size`, `fit` and `warmth`. Existing tag text is portable and editable through chips. Fit and laundry status are independent.
+- Outfits reference stable `itemIds`. `name` may be empty; the visible fallback is computed. Legacy `photos` hold real outfit images.
+- Captures have `id`, `image`, `date` and nullable `outfitId`. Only legacy captures may be undated. Try-on results stay transient until explicitly saved as standalone images.
 - Plans: `id`, `date` (`YYYY-MM-DD` local date), `outfitId`, occasion/notes. Wear records contain `id`, `outfitId`, `itemIds`, `date`. Inspect actual feedback/draft records before changes; keep the fields already saved. Profile includes name, style/color/avoid/formality/occasion/season preferences, location, manually entered temperature, `units` C/F, notes and measurements. Settings include provider, AI enabled flag, Groq Free confirmation. API key itself is not part of the exported state.
 - `slotOf` maps Tops/Shirts/T-shirts/Sweaters & hoodies to Top, Trousers/Jeans/Shorts to Bottom, Shoes to Shoes, Jackets & coats to Outerwear, Accessories to Accessories. Other does not fill a required core slot.
 - Local recommender filters eligible statuses and avoid IDs, ranks garments (Ready base score 100, Worn base 30; last-worn recency and preference bonuses), explores up to 12 candidates per required Top/Bottom/Shoes slot, ranks combinations, optionally adds outerwear below a temperature threshold and includes requested outerwear/accessories. "Try another" uses an offset; validate diversity and preference handling with real data. This is a heuristic MVP, not a trained stylist or guaranteed optimal algorithm. Exact scoring can be refined while preserving the approved eligibility and Ready preference.
@@ -368,7 +383,11 @@ Do not weaken origin checks, add a general network/eval/file bridge or load remo
 
 ## 10. AI implementation and provider decisions
 
-Use a local engine for most recommendations, status, CRUD, planning, photo attachment, import/export and data management. Online AI is optional for more sophisticated styling and extracting clothing metadata. The chosen v0.1.0 integrations are below; these are historical configuration choices, not promises of present or permanent free access. Verify actual model IDs, image capabilities, free quotas, API shapes, provider terms and geographic/account availability on the day of implementation or testing. Do not substitute an unverified paid model to make a test pass.
+Use configured free AI first for outfit suggestions on Today and Stylist. Local
+suggestions remain available, and status, CRUD, planning, style-photo attachment,
+import/export and data management run offline. Verify current model IDs, image
+capabilities, quotas, API shapes, terms and regional availability when changing AI
+providers. Maintain the free-only policy and locally entered credentials.
 
 | Provider | Baseline model / use | Official reference |
 |---|---|---|
@@ -376,7 +395,7 @@ Use a local engine for most recommendations, status, CRUD, planning, photo attac
 | Groq (primary, vision) | `qwen/qwen3.8-27b` for garment metadata; preview model availability can change | [Vision](https://console.groq.com/docs/vision), [Data controls](https://console.groq.com/docs/your-data) |
 | OpenRouter (optional alternative) | `openrouter/free`; free-only router with `data_collection:'deny'` and `allow_fallbacks:false` in baseline request; may fail if no eligible route | [Free router](https://openrouter.ai/openrouter/free), [Keys](https://openrouter.ai/keys), [Free models](https://openrouter.ai/collections/free-models) |
 | Gemini (previously considered, not default) | Evaluate only if current free-tier data-use/availability is acceptable; no implicit adoption | [Pricing/free tier](https://ai.google.dev/gemini-api/docs/pricing) |
-| Virtual try-on | No reliable verified free generative image service selected | Research separately, keep feature honestly disabled until verified |
+| Virtual try-on | FASHN VTON 1.5 public Hugging Face demo | Anonymous free single-garment preview with explicit consent for both images and best-effort cancellation |
 
 Current endpoint paths: `https://api.groq.com/openai/v1/chat/completions` and `https://openrouter.ai/api/v1/chat/completions`. Both use OpenAI-compatible chat completions in the baseline. Browser uses `fetch` with an abort timeout and in-memory keys; native bridge uses allowlisted endpoints, HTTPS, no redirects, request/response size limits and timeouts. API request code is in `aiRequest`, image extraction in `analyzeImage`, outfit generation in `generateAI`; `MainActivity.java` enforces the model allowlist. Provider selection is manual/explicit, not an automatic fallback to paid services. 429 should offer retry later/local mode. For 401/403/model removed, show clear instructions rather than retry indefinitely. Do not promise exact quotas or charge-free usage if the owner's account enables billing.
 
@@ -385,7 +404,7 @@ Current endpoint paths: `https://api.groq.com/openai/v1/chat/completions` and `h
 - Vision prompt requests JSON only with name, category, color, secondaryColors, material, pattern, style, season, formality, occasions, brand; unknown fields empty; category enum restricted. Validate response, bound text lengths, require usable name, preserve originals and show suggestions editable. Request explicit consent before transmitting a garment photo. If network/AI fails, save a local draft and allow manual editing.
 - Styling prompt requests at most 3 `outfits` objects with `name`, `itemIds`, `reason` (JSON). Send only eligible wardrobe metadata and requested preferences; baseline metadata capped at 200 records. No garment/personal image bytes in text requests. Enforce valid IDs, core slot composition, includes/excludes and current status independently of the model. Recheck upon actual wear; don't let AI change data automatically. Handle invalid/malformed, empty or unsafe output by local fallback. Evaluate performance with larger wardrobes and selection filters rather than sending everything indiscriminately.
 - Chat is optional and advisory. Add specific item/outfit context, honor actual wardrobe and user preferences; provide save/modify as explicit UI actions. Voice remains future work.
-- Real outfit photos are never automatically sent by clothing-analysis or text-generation features. Future virtual try-on needs explicit informed consent for selected photo and outfit, an honest provider/status display, approximate image labeling and local deletion/export controls.
+- Clothing-analysis and text-generation requests do not include style photos. Try-on sends a selected person and garment image after consent, labels the result approximate and offers explicit standalone image save.
 - User can provide their own key via Profile -> AI settings. Never ask to paste a credential into Codex, a chat message, `.env` committed to Git, a test fixture or a screenshot. For developer live tests, use an owner-approved local secret method and redact all output. Verify live usage only when the owner chooses to configure a free account.
 
 ## 11. What exists versus what remains unfinished
@@ -404,7 +423,7 @@ This is a working first version, not a production release and not a fully valida
 | Wear history / feedback | Implemented baseline; voice not implemented. Broader field/UX audit required. |
 | JSON / YAML | JSON export/import, stable ID merge and YAML subset implemented; domain/browser tests passed, schema and conflict corner cases still need audit. |
 | AI text / vision | Request integration and validation present; one mocked structured text response passed browser test. No live Groq/OpenRouter credential or inference test completed. |
-| Virtual try-on | Honest unsupported screen; no generated try-on output. |
+| Virtual try-on | Android single top/bottom pilot. The live provider returned images for public examples. On-device preview and exports still require smoke testing. |
 | Weather | Manual location/temperature and preferences; no automatic weather fetching. |
 | Native camera / voice / notifications | Not implemented; gallery/file picker bridge exists but no actual-device validation. |
 | Personal profile photo / settings | Full photo management, detailed notification/privacy/storage/backup settings, theme, language/localization not complete. |
@@ -513,7 +532,7 @@ Treat the priorities below as a recommended engineering sequence, not a request 
 
 - Full optional onboarding/profile photo, styling context and measurement editing; review permission and photo storage.
 - Optional text/voice notes or stylist voice input using Android capabilities where free and privacy-appropriate; no compulsory cloud transcription. Optional notifications for planner/laundry only if useful, opt-in and respecting Android permission settings. Language/localization, optional theme settings, privacy controls, image-storage controls, backup/restore UI, About; keep selected light theme as default.
-- Virtual try-on only after a real free, usable and privacy-compatible generation path is verified. Research constraints, input/output size, actual visual quality, local/offline alternative and data retention. Get owner approval for any paid requirement or material data transfer change. Provide consent, selection, cancellation/progress/retry, original-vs-generated comparison and explicit save/share. Never generate or label fake previews as actual personal try-on results. Keep secondary feature discoverable but not dominant.
+- Expand the single-garment try-on pilot only after on-device quality and free-capacity checks, with explicit owner approval for paid services or material data transfers.
 - Performance tuning and production readiness: large-wardrobe benchmarks, storage migration if justified, crash/restore tests, security review, production signing/release distribution if owner requests it, accessibility/visual refinements across all screens. Do not assume a public store launch or backend.
 
 ## 14. High-priority acceptance test matrix for Codex

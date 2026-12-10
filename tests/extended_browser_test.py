@@ -18,12 +18,24 @@ with app_origin() as origin, sync_playwright() as p:
         page.locator(f'[data-action=choose-slot][data-value={slot}]').first.click();page.get_by_role('button',name=garment,exact=False).click()
     page.get_by_label('Outfit name',exact=True).fill('My test outfit');page.get_by_role('button',name='Save outfit',exact=True).click();page.get_by_text('My test outfit',exact=True).wait_for();assert page.evaluate('state.outfits.find(o=>o.name==="My test outfit").itemIds.length===3')
     # Attach and move a real photo between outfit records.
-    page.get_by_role('button',name='Add photo',exact=True).click();page.locator('input[data-file=attach]').set_input_files({'name':'test.png','mimeType':'image/png','buffer':PIC});page.wait_for_function('() => state.outfits.find(o=>o.name==="My test outfit").photos.length===1');page.get_by_role('button',name='View',exact=True).click();page.get_by_label('Attach to a different outfit').select_option(index=0);page.get_by_role('button',name='Move photo',exact=True).click();assert page.evaluate('state.outfits[0].photos.length===1 && state.outfits.find(o=>o.name==="My test outfit").photos.length===0')
+    page.get_by_role('button',name='Add photo',exact=True).click();page.locator('input[data-file=attach]').set_input_files({'name':'test.png','mimeType':'image/png','buffer':PIC})
+    page.get_by_role('button',name='Save photo',exact=True).click();page.wait_for_function('() => state.captures[0]?.outfitId===findOutfit(page.id)?.id && !interactionPending');page.locator('[data-action=style-photo]').first.click();page.get_by_label('Attach to a different outfit').select_option(index=1);page.get_by_role('button',name='Save photo details',exact=True).click();page.wait_for_function('() => state.captures[0]?.outfitId===state.outfits[0].id && !interactionPending')
     # Batch upload, edit one draft manually, save it while another remains.
     page.evaluate('setTab("wardrobe")');page.get_by_role('button',name='Add item',exact=True).click();page.locator('input[data-file=batch]').set_input_files([{'name':'one.png','mimeType':'image/png','buffer':PIC},{'name':'two.png','mimeType':'image/png','buffer':PIC}]);page.get_by_role('heading',name='Review clothing photos').wait_for();page.get_by_role('button',name='Review / edit').first.click();page.get_by_label('Name',exact=True).fill('Photo batch item');page.get_by_label('Category',exact=True).select_option('Shirts');page.get_by_role('button',name='Confirm item').click();page.get_by_role('button',name='Accept and save 1 valid items').click();assert page.evaluate('state.drafts.length===1 && state.items.some(i=>i.name==="Photo batch item")')
     page.wait_for_function('() => !interactionPending')
     # Generate structured outfit with mocked Groq HTTP response, exercise availability guard.
-    page.evaluate('''() => {state.settings={provider:'groq',aiEnabled:true,groqFreeConfirmed:true};sessionKeys.groq='TEST_ONLY';window.fetch=async (url,options)=>{const body=JSON.parse(options.body);window.lastAIRequest={url,body};const eligible=state.items.filter(C.eligible);const ids=['Top','Bottom','Shoes'].map(slot=>eligible.find(i=>C.slotOf(i.category)===slot).id);return {ok:true,json:async()=>({choices:[{message:{content:JSON.stringify({outfits:[{name:'Mock AI look',itemIds:ids,reason:'Matched existing clothing'}]})}}]})};};setTab('stylist');}''')
+    page.evaluate('''() => {
+        state.settings={provider:'groq',aiEnabled:true,groqFreeConfirmed:true,dailyAI:false};
+        sessionKeys.groq='TEST_ONLY';
+        window.fetch=async (url,options)=>{
+            const body=JSON.parse(options.body),wardrobe=JSON.parse(body.messages.at(-1).content).wardrobe;
+            window.lastAIRequest={url,body};
+            const ids=['Top','Bottom','Shoes'].map(slot=>wardrobe.find(i=>C.slotOf(i.category)===slot).id);
+            const content=JSON.stringify({outfits:[{name:'Mock AI look',itemIds:ids,reason:'Matched existing clothing'}]});
+            return new Response(JSON.stringify({choices:[{message:{content}}]}));
+        };
+        setTab('stylist');
+    }''')
     page.get_by_role('button',name='Generate outfits',exact=True).click();page.get_by_role('button',name='Generate with free AI').click();page.get_by_text('Mock AI look',exact=True).wait_for();assert page.evaluate('lastAIRequest.body.model==="openai/gpt-oss-20b"');assert page.evaluate('JSON.stringify(lastAIRequest.body).indexOf("data:image")===-1')
     # Check YAML format export and explicit privacy handling.
     assert page.evaluate('C.fromYAML(C.toYAML(C.exportData(state))).items.length===state.items.length')

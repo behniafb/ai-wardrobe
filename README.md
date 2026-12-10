@@ -1,18 +1,15 @@
-# AI Wardrobe — v0.3.0 Preview development
+# AI Wardrobe — v0.4.0 Preview development
 
 Android-first, local-first personal wardrobe and outfit planner. This is a working first implementation of the approved UX, not a production release. The interface follows the approved warm ivory / sage olive design with simple cards, garment photos, five bottom-navigation tabs, and no redundant Quick Actions dashboard.
 
-Next-release planning (10 December 2026): see the
-[UI review and implementation contract](docs/product/NEXT_RELEASE_REVIEW.md) for
-weather/fit-aware suggestions, preset/custom tags, optional outfit names, Size,
-photo zoom/replacement, dated unmatched photos and a free single-garment try-on
-pilot. These are planned features; application changes await concrete sketch
-review. The contract also records the executed baseline checks and local-build
-blocker, separately from the existing verified v0.3.0 APK below.
-
-The [18-screen interactive review](docs/design/next-release/index.html) is ready
-for owner feedback; see its [instructions](docs/design/next-release/README.md).
-It is an isolated demo with simulated weather/pickers/AI, not an app update.
+Preview 0.4.0 brings AI outfit suggestions to Today, adds weather and fit checks
+throughout recommendations, and uses the free FASHN pilot to preview a top or
+bottom on a personal photo. It also adds optional AI outfit names, Size and
+Warmth fields, preset/custom tags, fullscreen garment zoom, outfit variations,
+and a dated style-photo journal. See the [implementation contract](docs/product/NEXT_RELEASE_REVIEW.md)
+and [development progress](docs/verification/PROGRESS.md). The
+[18-screen interactive review](docs/design/next-release/index.html) is an isolated
+design prototype with simulated inputs.
 
 Current iteration (4 December 2026): eight-item initial image lists with lazy
 scroll loading and local thumbnail caching; selected-only reanalysis; **Old (کهنه)**
@@ -23,13 +20,13 @@ backup/import restored their data after a signing mismatch and re-entered Groq
 credentials. That feedback verifies owner recovery, not an in-place update.
 
 **Installation uses the separately identified AI Wardrobe Preview app**, keeping
-0.2.0 installed. Preview uses `com.aiwardrobe.app.preview`, versionCode 3, and one
-retained local signer. GitHub artifacts are unsigned build candidates; only a
-locally verified and signed delivery APK should be installed. See
+0.2.0 installed. Preview 0.4.0 uses `com.aiwardrobe.app.preview`, versionCode 4,
+and the retained signer from Preview 0.3.0. Export a full recovery backup before
+updating. Install the locally verified and signed delivery APK. See
 [upgrade safety](docs/verification/UPGRADE_SAFETY.md) and the
 [current progress/evidence](docs/verification/PROGRESS.md).
 
-[Verified build 47262356004](https://github.com/behniafb/ai-wardrobe/actions/runs/47262356004)
+The earlier [0.3.0 build 47262356004](https://github.com/behniafb/ai-wardrobe/actions/runs/47262356004)
 passed all checks on source `2f09022`. Its downloaded candidate/source/vendor
 digests match; the locally signed **8.32 MB** delivery has the pinned certificate
 and identical packaged contents. APK SHA256:
@@ -90,7 +87,7 @@ The wrapper JAR and Gradle distribution are checksum pinned. Local development s
 ### GitHub Actions (without setting up Android Studio)
 
 The workflow uses JDK 17, SDK 35, Build Tools 35.0.0 and the pinned wrapper;
-regenerates HTML; runs domain tests, pinned vendor checks and all eight browser
+regenerates HTML; runs domain tests, pinned vendor checks and all nine browser
 suites; builds/lints Preview; then checks its package, alignment and checksums.
 `ai-wardrobe-preview-unsigned` is not an installable delivery.
 `ai-wardrobe-preview-verification-reports` includes the checksums, lint/screenshots
@@ -109,26 +106,33 @@ encrypted password. Back up the keystore and keep its password separately in you
 password manager. `python scripts/sign_preview.py copy-password` copies it locally
 without printing it. No cloud signing secret or broader GitHub access is needed.
 
-GitFlow uses main/develop and short-lived feature branches. The v0.3.0 source is on feature/wardrobe-speed-weather, stacked on the verified photo/P0 branch pending integration. The next-release design review is on feature/next-release-ui-review. Actions are pinned, use read-only checkout credentials and retain synthetic artifacts for 14 days. The earlier hosted debug signers are historical; Preview deliveries use the retained local signer described above. No release tag or production-store publication is implied.
+GitFlow uses main/develop and short-lived feature branches. The 0.4.0 source is
+stacked on the 0.3.0 and UI review work on `feature/ai-and-outfit-workflows`.
+Actions are pinned, use read-only checkout credentials and retain synthetic
+artifacts for 14 days. Preview deliveries use the retained local signer.
 
 ## Main product flows
 
-- **Today:** immediately view a recommendation, try another, see composition, wear it, record wear history/status, attach a real outfit photo, optionally give feedback. No redundant Quick Actions.
-- **Wardrobe:** search, filter, sort, category chips, grid/list, add manually or select one/multiple clothing photos, editable metadata, status changes, related outfits, delete.
+- **Today:** see a weather-appropriate suggestion with an AI or local source label. With free AI enabled, Today requests a new set of ideas each day and lets you refresh. Review the outfit, try another, wear it, attach a photo or give feedback.
+- **Wardrobe:** search, filter, sort and edit garment photos and details. Size, fit and warmth are optional. Style, occasion and season offer preset and custom chips. Fit is tracked separately from laundry. Too small and Too large garments remain available for deliberate manual selection with a warning.
 - **Faster photo lists:** start with eight items and append eight on scrolling or Load more. Small local WebP thumbnails replace full image payloads in list HTML; originals remain unchanged. Wardrobe, selection, drafts, saved outfits, outfit-photo gallery and processing lists use incremental rendering. Queue progress updates affected rows and preserves unchecked review choices. Thumbnail storage is a disposable cache, never a backup or source of truth.
 - **Batch photos:** local drafts, individual AI or manual review, bulk accept and save valid records, failed/unreviewed drafts retained. AI failure never deletes photos.
 - **Photo processing:** choose online details extraction and/or local background removal. Processing is sequential, saved and paced; transient errors receive up to two automatic retries, respecting `Retry-After`. Long cooldowns/auth errors pause for explicit recovery. Work continues while the app stays open, pauses after reopening, and offers resume/retry/cancel/clear-finished. Completed AI results are retained if local cleanup needs retry. Switching provider requires fresh photo consent. No Android background service or paid fallback is used.
 - **Reanalyze selected clothes:** opens an initially unchecked clothing list with search/category, Select all matching and Clear selection. Selection persists across filters/lazy batches. Only chosen garments enter the queue; each uses its primary original photo. Existing inventory stays unchanged until review. Compare current/proposed details and photo, deselect unwanted changes, then apply. Similar wording is skipped at 80% by default (70/90% options); important garment-field differences are always shown. This is word overlap, not AI confidence. Unknown values never erase details. Originals and other images remain; restore the original in Edit. Concurrent edits are protected. Tap garment photos in details/edit/batch/review for fullscreen zoom.
-- **Outfits:** manual selection by top, bottom, shoes, outerwear, accessories; editable saved combinations; replacement, duplication and planner integration. Outfit records reference clothing IDs.
-- **Planner:** week/month, select actual date, add/change/remove a plan, select saved outfit or generate/build a new one. Future plans may contain unavailable clothes and warn before wearing.
-- **Photos:** select multiple real photos of yourself, attach to a saved outfit, browse gallery, move an attachment to another saved outfit, remove. Images stay on-device and are not sent to a styling model automatically. A wear action records and retains the outfit.
+- **Outfits:** tap any garment for fullscreen zoom, details or replacement. Preview a replacement before saving the combination as a new variation. Names can stay blank or use a local or AI suggestion. Outfit records reference clothing IDs.
+- **Planner:** view the week or month and reuse an existing plan on another date. Saving a variation in a plan changes only that plan. Future plans can include unavailable clothes with a warning.
+- **Style photos:** save one or more real photos for a date and match them later from the journal. You can move or remove an attachment, and deleting an outfit leaves its photos in Needs matching. Matching does not record a wear.
 - **Profile:** optional preferences, manual location/temperature, feedback/wear history, AI configuration, local data and backup controls.
-- **Data:** JSON and a documented block-style YAML 1.2 subset, validate before merging, stable IDs, review changes and resolve record conflicts, preserve missing local records and existing photos for metadata-only imports. The merged result is revalidated against live data after conflict choices. Dates must be real calendar dates; duplicate IDs/references, invalid history and unsafe images are rejected. The YAML parser handles the app's export format and ordinary supported scalar/list/mapping syntax, not the entire YAML language (anchors, tags and complex multiline syntax are intentionally unsupported). JSON is the recommended interoperability format.
+- **Data:** JSON and a block-style YAML 1.2 subset with import preview and stable-ID merge. Version 2 preserves existing photos and plans and accepts version 1 backups. Upgrading in place retains a pre-upgrade checkpoint available in Data management. Metadata-only imports keep existing images. Use JSON for interoperability.
 - **Deletion:** removing a garment keeps saved outfits, their real photos, plans and historical wear records. Incomplete outfits must be rebuilt before wearing. Reset first exports a recovery backup, then requires confirmation after checking the saved file.
 
 ### Approved availability rule
 
 Ready is preferred. Worn remains available at lower AI recommendation priority. Dirty, Washing, Drying and Needs Repair are excluded from recommendations and cannot be worn until their status is changed. Future planner entries are permitted, with an availability warning. The local engine checks item IDs and status before wear; structured AI outputs are validated against the actual wardrobe before showing them. Conversational AI output is advisory and does not mutate data.
+
+Automatic suggestions exclude shorts below 15 °C using the applicable forecast
+or temperature override. Items marked Too small or Too large are also filtered.
+Manual selection shows the suitability warning.
 
 **Old (کهنه)** can be chosen in the manual builder and worn, but local/AI automatic
 recommendations exclude it. Recording wear leaves it Old unless the user changes
@@ -144,12 +148,24 @@ enum; keep the pre-Preview backup and original app intact.
 | Groq (primary) | Styling and structured outfit recommendations | `openai/gpt-oss-20b` | User confirms Groq Free plan before making requests; actual model access and quotas depend on account |
 | Groq (primary vision) | Clothing image metadata | `qwen/qwen3.8-27b` | Vision-capable preview model, subject to availability and free-plan limits |
 | OpenRouter (optional alternative) | Text and clothing image understanding | `openrouter/free` | Explicitly free-only router; no paid-model fallback; data collection denied; requests may fail if no compatible free route |
+| FASHN public demo | Single top or bottom try-on | FASHN VTON 1.5 | Anonymous free capacity. Each preview requires explicit consent to send the two selected photos. |
 
 - Groq keys: https://console.groq.com/keys ; plan limits: https://console.groq.com/docs/rate-limits ; models: https://console.groq.com/docs/models ; vision: https://console.groq.com/docs/vision ; data controls: https://console.groq.com/docs/your-data . Groq's normal model pricing is nonzero on paid plans; do not assume use is free if billing is enabled. Account-level limits and provider models change over time.
 - OpenRouter keys: https://openrouter.ai/keys ; free router: https://openrouter.ai/openrouter/free ; limits: https://openrouter.ai/collections/free-models . Free variants have account rate limits; provider data policy filters can reduce availability. No automatic chargeable fallback.
 - Gemini was evaluated but not chosen by default because free-tier data-use rules and regional availability vary; see https://ai.google.dev/gemini-api/docs/pricing .
 
-The browser version holds keys in memory during the session only. The Android host uses AES-GCM with an Android Keystore-generated key and stores encrypted credentials in private app storage. API keys are never included in exports. Only garment metadata is used for text recommendations; clothing-image analysis requires an explicit confirmation before transmission. Personal outfit photos are kept local. Groq/OpenRouter calls have not been tested with live credentials here; free quotas, availability and actual model response quality must be verified with a user's account. If an AI request fails, use local generation or manual review instead.
+The browser version holds keys in memory during the session. Android encrypts
+keys with Android Keystore and excludes them from exports. Outfit suggestions use
+garment metadata, style preferences and summarized weather. Clothing image
+analysis asks before sending the selected garment photos. Live Groq and
+OpenRouter quality and quotas depend on the owner's existing free account.
+
+**Try on me** opens on Android from Today, Stylist and outfit details. Review
+the chosen person and garment photos before sending. The result is approximate
+and can be saved as a separate JPEG. The public demo's deletion time is
+unspecified. Cancel stops local waiting, and upstream processing may continue.
+Availability depends on free capacity. See the [FASHN demo](https://huggingface.co/spaces/fashn-ai/fashn-vton-1.5)
+and [Hugging Face privacy policy](https://huggingface.co/privacy).
 
 Outfit generation now merges the requested date/form choices with saved style,
 favorite/disliked colors and formality, plus date-specific weather. Metadata
@@ -212,7 +228,9 @@ node --test tests/core.test.cjs tests/analysis.test.cjs tests/styling.test.cjs t
 python tests/vendor_integrity_test.py
 ```
 
-The domain suites contain 46 tests. Browser suites use an isolated localhost origin and disposable profiles, block external requests and require Python Playwright plus Chromium/Chrome/Edge:
+The domain suites contain 50 tests. Browser suites use an isolated localhost
+origin and disposable profiles, block external requests and require Python
+Playwright plus Chromium, Chrome or Edge.
 
 ```sh
 python -m pip install -r requirements-dev.txt
@@ -225,6 +243,7 @@ python tests/photo_queue_browser_test.py
 python tests/weather_browser_test.py
 python tests/performance_browser_test.py
 python tests/stylist_browser_test.py
+python tests/next_release_browser_test.py
 ```
 
 The helper detects an installed browser or uses Playwright Chromium. Override with `WARDROBE_BROWSER_PATH` or `WARDROBE_BROWSER_CHANNEL`; `WARDROBE_TEST_OUTPUT` controls screenshots (default `tests/artifacts/`, ignored by Git). Tests cover actual-origin restarts, local photo lifecycle and storage failure recovery. Mocked AI checks validate requests and responses, not live inference. The current executed results and native blockers are recorded in the progress log.
@@ -232,8 +251,8 @@ The helper detects an installed browser or uses Playwright Chromium. Override wi
 ## Scope and known limitations
 
 This continues the existing hybrid implementation and approved five sections.
-Virtual try-on generation, direct camera/voice capture, notifications, full
-settings/localization and public-store production distribution remain future work.
+Full-outfit try-on, direct camera/voice capture, system notifications,
+localization and public-store distribution remain future work.
 Preview has retained signing for personal updates; it is not a production release.
 Photo decoding, WebView scrolling, native weather/pickers/Keystore and a real
 signed update still need device checks. Live Groq outfit quality/quotas require

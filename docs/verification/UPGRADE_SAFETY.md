@@ -19,15 +19,16 @@ Preview uses:
 
 - Label: **AI Wardrobe Preview**
 - Package: `com.aiwardrobe.app.preview`
-- Version: `0.3.0`, versionCode `3`
+- Latest Preview source: `0.4.0`, versionCode `4`
 - Certificate SHA256:
   `ec4b73f341e3298202d1e04f602db6999c70084d48232599370a19ede0ea9961`
 - Public pin: `app/preview-signing.sha256`
 
 Its separate Android identity keeps the installed 0.2.0 app and its private
-database/keys intact. The UI/database schema, stable clothing IDs, original
-photos, plans, outfits and history remain compatible for explicit backup import.
-No destructive data migration or reset is part of startup.
+database/keys intact. Preview 0.4.0 reads version 1 backups and retains stable
+clothing IDs, original photos, plans, outfits and history. Version 2 exports
+contain additional fit and style-photo data. Keep your version 1 backup for
+use with the older app.
 
 1. In 0.2.0, use **Profile → Data management → Full recovery backup**. Save the
    JSON outside the app; retain the earlier backup as well.
@@ -52,6 +53,13 @@ reject that status rather than silently convert it. Keep the pre-Preview backup.
 Future Preview APKs must use the same package and pinned certificate with a
 higher versionCode. They should update the Preview installation without a fresh
 import; an actual signed Android update remains a device-test gate.
+
+For a signed 0.3.0 to 0.4.0 update, first export a full recovery backup from Preview,
+then install the signed 0.4.0 APK over it. Stop if Android asks for uninstall.
+At first run the existing IndexedDB data and pre-upgrade checkpoint are written
+together. Use **Profile → Data management → Export pre-upgrade backup** to save
+the checkpoint. Verify existing clothes, original photos, plans, history and
+pending drafts after reopening. Keep the separately installed 0.2.0 app intact.
 
 Actions performs tests/build/lint and produces an unsigned, aligned candidate.
 After archive/source/tool verification with `scripts/verify_preview.py`,
@@ -90,6 +98,13 @@ to work around missing backup files.
   cached weather. Generate for a future Planner date and check the shown context.
 - Configure Groq Free locally. Test one outfit request and report the exact error
   if it fails. Local fallback must be labeled; no developer live-key test is claimed.
+- Open an outfit and tap a garment photo. Check pinch and pan, preview a replacement
+  and save it as a variation. Verify the original outfit still has its photos.
+- Save a dated photo from Planner without a matching outfit. Match it later from
+  My style photos and confirm the wear history is unchanged.
+- In **Try on me**, choose a top or bottom and a photo you are comfortable sending.
+  Review consent, generate a preview and save it through Android's document
+  picker. Try canceling a second request and verify your original photos are intact.
 
 CI/browser checks do not prove native picker/Keystore/weather bridge behavior,
 device memory/frame rate or installation/update success. Record owner device

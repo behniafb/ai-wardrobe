@@ -99,7 +99,7 @@ with app_origin() as origin, sync_playwright() as p:
         assert private not in serialized, private
 
     # Errors remain visible with an honest local-source label after the transient toast.
-    for mode, expected in [("http429", "quota"), ("http401", "HTTP 401"), ("truncated", "cut short"), ("refusal", "fulfill"), ("malformed", "structured data"), ("null", "outfits"), ("invented", "no valid outfit"), ("old", "no valid outfit")]:
+    for mode, expected in [("http429", "quota"), ("http401", "HTTP 401"), ("truncated", "cut short"), ("refusal", "could not complete"), ("malformed", "structured data"), ("null", "outfits"), ("invented", "no outfit suitable"), ("old", "no outfit suitable")]:
         page.get_by_role("button", name="Change preferences", exact=True).click()
         before = page.evaluate("stylingRequests.length")
         page.evaluate("mode => stylingMockMode=mode", mode)

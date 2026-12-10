@@ -37,8 +37,10 @@ public class MainActivity extends Activity {
     private WebView web;
     private ValueCallback<Uri[]> chooser;
     private String exportRequest, exportContent;
+    private boolean exportImage;
     private final ExecutorService io = Executors.newSingleThreadExecutor();
     private final ExecutorService weatherIo = Executors.newSingleThreadExecutor();
+    private final TryOn tryOn = new TryOn();
 
     @Override public void onCreate(Bundle saved) {
         super.onCreate(saved);
@@ -89,7 +91,21 @@ public class MainActivity extends Activity {
     @Override protected void onActivityResult(int requestCode,int resultCode,Intent data){
         super.onActivityResult(requestCode,resultCode,data);
         if(requestCode==PICK_FILE&&chooser!=null){Uri[] result=null;if(resultCode==RESULT_OK&&data!=null){if(data.getClipData()!=null){int n=data.getClipData().getItemCount();result=new Uri[n];for(int i=0;i<n;i++)result[i]=data.getClipData().getItemAt(i).getUri();}else if(data.getData()!=null)result=new Uri[]{data.getData()};}chooser.onReceiveValue(result);chooser=null;}
-        if(requestCode==EXPORT_FILE){final String id=exportRequest,content=exportContent;exportRequest=null;exportContent=null;if(id==null)return;if(resultCode!=RESULT_OK||data==null||data.getData()==null){reply(id,false,"Export canceled.");return;}final Uri uri=data.getData();io.execute(()->{try(OutputStream out=getContentResolver().openOutputStream(uri,"wt")){if(out==null)throw new IOException();out.write(content.getBytes(StandardCharsets.UTF_8));reply(id,true,"Exported");}catch(Exception e){reply(id,false,"Could not write export file.");}});}
+        if(requestCode==EXPORT_FILE){
+            final String id=exportRequest,content=exportContent;
+            final boolean image=exportImage;
+            exportRequest=null;exportContent=null;exportImage=false;
+            if(id==null)return;
+            if(resultCode!=RESULT_OK||data==null||data.getData()==null){reply(id,false,"Save canceled.");return;}
+            final Uri uri=data.getData();
+            io.execute(()->{
+                try(OutputStream out=getContentResolver().openOutputStream(uri,"wt")){
+                    if(out==null)throw new IOException();
+                    out.write(image?Base64.decode(content,Base64.NO_WRAP):content.getBytes(StandardCharsets.UTF_8));
+                }catch(Exception e){reply(id,false,"Could not write the file.");return;}
+                reply(id,true,"Saved");
+            });
+        }
     }
     @Override public void onBackPressed(){web.evaluateJavascript("window.wardrobeBack && window.wardrobeBack()",r->{if(!"true".equals(r))super.onBackPressed();});}
     private void reply(String request,boolean ok,String result){runOnUiThread(()->{if(web!=null)web.evaluateJavascript("window.__wardrobeNativeResult("+JSONObject.quote(request)+","+ok+","+JSONObject.quote(result)+")",null);});}
@@ -115,11 +131,44 @@ public class MainActivity extends Activity {
             String apiKey=readKey(provider);if(apiKey.isEmpty()){reply(request,false,"Enter an API key in Profile → AI settings.");return;}
             URL url=new URL("groq".equals(provider)?"https://api.groq.com/openai/v1/chat/completions":"https://openrouter.ai/api/v1/chat/completions");conn=(HttpURLConnection)url.openConnection();conn.setConnectTimeout(12000);conn.setReadTimeout(45000);conn.setInstanceFollowRedirects(false);conn.setRequestMethod("POST");conn.setRequestProperty("Authorization","Bearer "+apiKey);conn.setRequestProperty("Content-Type","application/json");conn.setDoOutput(true);try(OutputStream out=conn.getOutputStream()){out.write(payload.getBytes(StandardCharsets.UTF_8));}int code=conn.getResponseCode();if(code!=200){JSONObject failure=new JSONObject();failure.put("status",code);failure.put("retryAfter",conn.getHeaderField("Retry-After"));failure.put("message",code==429?"Free quota reached. Waiting before retry.":"Provider returned HTTP "+code+". Check key, model availability and quota.");reply(request,false,"AI_HTTP:"+failure.toString());return;}try(InputStream in=conn.getInputStream();ByteArrayOutputStream out=new ByteArrayOutputStream()){byte[] buffer=new byte[8192];int n;while((n=in.read(buffer))!=-1){if(out.size()+n>2_000_000)throw new IOException("Response too large");out.write(buffer,0,n);}reply(request,true,out.toString("UTF-8"));}
         }catch(Exception e){reply(request,false,"AI unavailable. Check connection, API key and free quota.");}finally{if(conn!=null)conn.disconnect();}});}
-        @JavascriptInterface public void exportFile(String request,String filename,String content){runOnUiThread(()->{if(exportRequest!=null){reply(request,false,"Another export is in progress.");return;}if(content.length()>100_000_000){reply(request,false,"Export exceeds size limit.");return;}exportRequest=request;exportContent=content;try{Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType(filename.endsWith(".json")?"application/json":"application/x-yaml");i.putExtra(Intent.EXTRA_TITLE,filename);startActivityForResult(i,EXPORT_FILE);}catch(Exception e){exportRequest=null;exportContent=null;reply(request,false,"Could not open the document picker.");}});}
+        @JavascriptInterface public void startTryOn(String request,String job,String person,String garment,String category,String photoType){
+            try{tryOn.start(job,person,garment,category,photoType);reply(request,true,"Started");}
+            catch(IOException e){reply(request,false,e.getMessage());}
+        }
+        @JavascriptInterface public void pollTryOn(String request,String job){
+            try{reply(request,true,tryOn.poll(job));}catch(Exception e){reply(request,false,"Try-on was interrupted. Start again when ready.");}
+        }
+        @JavascriptInterface public void cancelTryOn(String request,String job){tryOn.cancel(job);reply(request,true,"Canceled");}
+        @JavascriptInterface public void takeTryOnResult(String request,String job){
+            try{reply(request,true,tryOn.take(job));}catch(IOException e){reply(request,false,e.getMessage());}
+        }
+        @JavascriptInterface public void saveTryOnImage(String request,String base64){
+            if(base64==null||base64.length()>2_800_000||!base64.matches("[A-Za-z0-9+/]+={0,2}")){
+                reply(request,false,"The preview image is invalid.");return;
+            }
+            chooseExport(request,"AI-Wardrobe-generated-preview.jpg","image/jpeg",base64,true);
+        }
+        @JavascriptInterface public void exportFile(String request,String filename,String content){
+            if(content==null||content.length()>100_000_000){reply(request,false,"Export exceeds size limit.");return;}
+            chooseExport(request,filename,filename.endsWith(".json")?"application/json":"application/x-yaml",content,false);
+        }
+    }
+    private void chooseExport(String request,String filename,String mime,String content,boolean image){
+        runOnUiThread(()->{
+            if(exportRequest!=null){reply(request,false,"Another save is in progress.");return;}
+            exportRequest=request;exportContent=content;exportImage=image;
+            try{
+                Intent intent=new Intent(Intent.ACTION_CREATE_DOCUMENT);
+                intent.addCategory(Intent.CATEGORY_OPENABLE);
+                intent.setType(mime);
+                intent.putExtra(Intent.EXTRA_TITLE,filename);
+                startActivityForResult(intent,EXPORT_FILE);
+            }catch(Exception e){exportRequest=null;exportContent=null;exportImage=false;reply(request,false,"Could not open the document picker.");}
+        });
     }
     private void weatherRequest(String request,String url){weatherIo.execute(()->{HttpURLConnection conn=null;try{
         conn=(HttpURLConnection)new URL(url).openConnection();conn.setConnectTimeout(10000);conn.setReadTimeout(15000);conn.setInstanceFollowRedirects(false);conn.setRequestProperty("Accept","application/json");conn.setRequestProperty("User-Agent","AI-Wardrobe");int code=conn.getResponseCode();if(code!=200){reply(request,false,code==429?"Weather request limit reached. Try again later.":"Weather unavailable. Try again later.");return;}
         try(InputStream in=conn.getInputStream();ByteArrayOutputStream out=new ByteArrayOutputStream()){byte[] buffer=new byte[4096];int n;while((n=in.read(buffer))!=-1){if(out.size()+n>300000)throw new IOException("Weather response too large");out.write(buffer,0,n);}reply(request,true,out.toString("UTF-8"));}
     }catch(Exception e){reply(request,false,"Weather unavailable. Check your connection and try again.");}finally{if(conn!=null)conn.disconnect();}});}
-    @Override protected void onDestroy(){if(web!=null){web.removeJavascriptInterface("WardrobeNative");web.destroy();web=null;}io.shutdownNow();weatherIo.shutdownNow();super.onDestroy();}
+    @Override protected void onDestroy(){tryOn.close();if(web!=null){web.removeJavascriptInterface("WardrobeNative");web.destroy();web=null;}io.shutdownNow();weatherIo.shutdownNow();super.onDestroy();}
 }

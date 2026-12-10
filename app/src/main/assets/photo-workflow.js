@@ -1,6 +1,6 @@
 'use strict';
 const PA=WardrobeAnalysis;
-let photoWorker=false,photoTimer=null,photoZoom=1,photoInitialized=false;
+let photoWorker=false,photoTimer=null,photoInitialized=false,viewer=null;
 let photoSelection=null,expandedPhotoJob=null;
 const photoRowVersions=new Map();
 const photoLabels={name:'Name',category:'Category',color:'Main color',secondaryColors:'Secondary colors',material:'Material',pattern:'Pattern',style:'Style',season:'Season',formality:'Formality',occasions:'Occasions',brand:'Brand'};
@@ -74,8 +74,60 @@ render=function(){
  else if(['add','batch'].includes(page.name))app.insertAdjacentHTML('beforeend',`<section class="section">${button('Photo processing','photo-queue','secondary wide')}<p class="muted" id="photo-work-summary">${workSummary()}</p></section>`);
  if(page.name==='edit'&&editor?.item.originalImages?.length)app.insertAdjacentHTML('beforeend',`<section class="section"><h2>Original photos</h2><div class="photo-strip">${editor.item.originalImages.map(src=>photo(src)).join('')}</div>${button('Restore original photo','restore-photo-original','secondary')}</section>`);mountPhotoImages();
 };
-function fullPhoto(src,label){if(!C.safeImage(src))return;photoZoom=1;showModal(`<div class="viewer-toolbar"><strong>${txt(label||'Garment photo')}</strong>${button('−','photo-zoom-out','iconbutton')}${button('+','photo-zoom-in','iconbutton')}${button('Close','close','secondary')}</div><div class="viewer-scroll"><img id="full-garment-photo" alt="${attr(label||'Garment photo')}" src="${src}"></div>`);modal.classList.add('fullscreen-photo');}
-modal.addEventListener('close',()=>modal.classList.remove('fullscreen-photo'));
+function fullPhoto(src,label='Garment photo'){
+ if(!C.safeImage(src))return;
+ showModal(`<div class="viewer-toolbar"><strong>${txt(label)}</strong>
+  <button type="button" class="iconbutton" aria-label="Zoom out" data-action="photo-zoom-out">−</button>
+  <button type="button" class="iconbutton" aria-label="Zoom in" data-action="photo-zoom-in">+</button>
+  ${button('Close','close','secondary')}</div>
+  <div class="viewer-scroll" tabindex="0" aria-label="Full-size photo. Pinch or double tap to zoom."><img id="full-garment-photo" alt="${attr(label)}" src="${src}" draggable="false"></div>
+  <p class="viewer-scale" aria-live="polite">100%</p>`);
+ modal.classList.add('fullscreen-photo');
+ const canvas=modal.querySelector('.viewer-scroll'),image=$('full-garment-photo'),points=new Map();
+ viewer={canvas,image,scale:1,x:0,y:0};
+ let distance=0,start=null,lastTap=0;
+ const toggle=()=>zoomPhoto(viewer.scale===1?2:1);
+ canvas.addEventListener('dblclick',e=>{if(e.sourceCapabilities?.firesTouchEvents)return;toggle();});
+ canvas.addEventListener('pointerdown',e=>{
+  canvas.setPointerCapture(e.pointerId);
+  points.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  start=points.size===1?{x:e.clientX,y:e.clientY}:null;distance=0;
+ });
+ canvas.addEventListener('pointermove',e=>{
+  const previous=points.get(e.pointerId);if(!previous)return;
+  points.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(points.size===2){
+   const [a,b]=[...points.values()],next=Math.hypot(a.x-b.x,a.y-b.y);
+   if(distance&&next)zoomPhoto(viewer.scale*next/distance);
+   distance=next;
+  }else if(points.size===1&&viewer.scale>1){viewer.x+=e.clientX-previous.x;viewer.y+=e.clientY-previous.y;zoomPhoto(viewer.scale);}
+ });
+ canvas.addEventListener('pointerup',e=>{
+  if(e.pointerType==='touch'&&start&&Math.hypot(start.x-e.clientX,start.y-e.clientY)<12){
+   if(e.timeStamp-lastTap<320&&lastTap){lastTap=0;toggle();}else lastTap=e.timeStamp;
+  }
+  points.delete(e.pointerId);start=null;distance=0;
+ });
+ canvas.addEventListener('pointercancel',e=>{points.delete(e.pointerId);start=null;distance=0;});
+ canvas.addEventListener('keydown',e=>{
+  if(e.key==='+'||e.key==='-'||e.key==='0'){
+   e.preventDefault();zoomPhoto(e.key==='0'?1:viewer.scale+(e.key==='+'?.5:-.5));return;
+  }
+  if(e.key.startsWith('Arrow')&&viewer.scale>1){
+   e.preventDefault();viewer.x+=(e.key==='ArrowLeft'?40:e.key==='ArrowRight'?-40:0);viewer.y+=(e.key==='ArrowUp'?40:e.key==='ArrowDown'?-40:0);zoomPhoto(viewer.scale);
+  }
+ });
+}
+function zoomPhoto(value){
+ if(!viewer?.canvas.isConnected)return;
+ viewer.scale=Math.max(1,Math.min(4,value));
+ const limitX=viewer.canvas.clientWidth*(viewer.scale-1)/2,limitY=viewer.canvas.clientHeight*(viewer.scale-1)/2;
+ viewer.x=Math.max(-limitX,Math.min(limitX,viewer.x));viewer.y=Math.max(-limitY,Math.min(limitY,viewer.y));
+ viewer.image.style.transform=`translate(${viewer.x}px, ${viewer.y}px) scale(${viewer.scale})`;
+ const scale=modal.querySelector('.viewer-scale'),text=Math.round(viewer.scale*100)+'%';
+ if(scale.textContent!==text)scale.textContent=text;
+}
+modal.addEventListener('close',()=>{if(!modal.open){modal.classList.remove('fullscreen-photo');viewer=null;}});
 document.addEventListener('click',e=>{const img=e.target.closest('.photo img[role=button]');if(img&&img.alt!=='Outfit photo'){e.preventDefault();e.stopImmediatePropagation();fullPhoto(WardrobeImages.source(img),img.alt);}},true);
 document.addEventListener('keydown',e=>{if(['Enter',' '].includes(e.key)&&e.target.matches('.photo img[role="button"]')){e.preventDefault();fullPhoto(WardrobeImages.source(e.target),e.target.alt);}});
 const photoOriginalAction=action;
@@ -97,7 +149,7 @@ action=async function(name,value){
  case 'dismiss-photo-proposal':{const j=photoWork().jobs.find(j=>j.id===value);if(j)j.status='dismissed';compactPhotoJobs();await save();refreshPhotoWork();return;}
  case 'clear-photo-history':photoWork().jobs=photoWork().jobs.filter(j=>!finishedPhotoJob(j));await save();render();return;
  case 'restore-photo-original':syncEditor();if(editor?.item.originalImages?.length){editor.item.images=[editor.item.originalImages[0],...editor.item.images.slice(1)];render();}return;
- case 'photo-zoom-in':case 'photo-zoom-out':photoZoom=Math.max(1,Math.min(4,photoZoom+(name==='photo-zoom-in'?.5:-.5)));const img=$('full-garment-photo');if(img){img.style.width=photoZoom*100+'%';img.style.maxWidth='none';img.style.maxHeight=photoZoom===1?'100%':'none';}return;
+ case 'photo-zoom-in':case 'photo-zoom-out':if(viewer)zoomPhoto(viewer.scale+(name==='photo-zoom-in'?.5:-.5));return;
  }
  return photoOriginalAction(name,value);
 };

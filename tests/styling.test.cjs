@@ -12,10 +12,11 @@ test('Old garments are manually wearable but excluded from every automatic outfi
  for(const status of ['Dirty','Washing','Drying','Needs Repair']){s.items[0].status=status;assert(!C.wearable(s.items[0]));assert(!C.availableOutfit(manual,s));}
 });
 
-test('Old records, stable references and original photos round-trip without a schema migration',()=>{
+test('Old records, stable references and original photos survive a version 1 backup import',()=>{
  const s=fixture();s.items[0].status='Old';s.outfits=[C.outfit({id:'saved',itemIds:['top','bottom','shoes'],photos:[PHOTO]})];s.plans=[{id:'p',date:'2026-12-10',outfitId:'saved'}];
- const exported=C.exportData(s),preview=C.validateImport(exported);assert.equal(exported.version,1);assert.deepEqual(preview.errors,[]);
+ const exported=C.exportData({...s,version:1}),preview=C.validateImport(exported);assert.equal(exported.version,1);assert.deepEqual(preview.errors,[]);
  const restored=C.applyImport(C.empty(),preview);assert.equal(restored.items[0].id,'top');assert.equal(restored.items[0].status,'Old');assert.deepEqual(restored.items[0].originalImages,[PHOTO]);assert.equal(restored.plans[0].outfitId,'saved');assert.deepEqual(restored.outfits[0].photos,[PHOTO]);
+ assert.equal(C.exportData(restored).version,2);
 });
 
 test('export excludes queues, credentials, weather caches and metadata image bytes before cloning',()=>{
@@ -74,4 +75,37 @@ test('strict response schema admits only candidate IDs and requires the complete
 test('long imported metadata respects the AI payload budget without losing requested or required garments',()=>{
  const s=fixture(),long='رنگ و پوشاک '.repeat(30);s.items.unshift(...Array.from({length:80},(_,n)=>C.item({id:'long-'+n,name:'Shirt '+n,category:'Shirts',color:long,secondaryColors:long,material:long,pattern:long,style:long,season:long,formality:long,occasions:long})));
  const data=S.candidates(s,S.resolveContext(s,{includeIds:['long-79']}),64);assert(Buffer.byteLength(JSON.stringify(data),'utf8')<=12000);assert(data.some(i=>i.id==='long-79'));for(const id of ['bottom','shoes'])assert(data.some(i=>i.id===id));assert(data.every(i=>Object.values(i).every(value=>value.length<=160)));
+});
+
+test('cold shorts and poor fit are excluded by local styling, AI candidates, validation and planned suggestions',()=>{
+ const state=fixture();
+ state.items.push(C.item({id:'shorts',name:'A running shorts',category:'Shorts',season:'Summer'}));
+ state.items.push(C.item({id:'fit',name:'A shirt',category:'Shirts',fit:'too-small',status:'Ready'}));
+ const shortsLook=C.outfit({itemIds:['top','shorts','shoes']});
+ const fitLook=C.outfit({itemIds:['fit','bottom','shoes']});
+ for(const prefs of [{temperature:14.9},{temperature:58.82,temperatureUnit:'F'},{weather:{apparentTemperatureC:3}}]){
+  assert(C.recommend(state,0,prefs).itemIds.includes('bottom'));
+  assert(!S.candidates(state,prefs).some(i=>['shorts','fit'].includes(i.id)));
+  assert(!C.automaticOutfit(shortsLook,state,prefs));
+  assert(!C.automaticOutfit(fitLook,state,prefs));
+  assert.throws(()=>C.aiOutfit(shortsLook,state,prefs),/unsuitable/);
+  assert.throws(()=>C.aiOutfit(fitLook,state,prefs),/unsuitable/);
+ }
+ assert(C.automaticOutfit(shortsLook,state,{temperature:59,temperatureUnit:'F'}));
+ assert(C.automaticOutfit(shortsLook,state,{}));
+ assert(C.availableOutfit(fitLook,state));
+ C.wear(state,fitLook,{},'2026-12-11');assert.equal(state.items.find(i=>i.id==='fit').fit,'too-small');
+ assert.match(S.preflight(state,{temperature:3,includeIds:['shorts']}).message,/too cold for shorts/i);
+ state.items=state.items.filter(i=>i.id!=='bottom');
+ assert.equal(C.recommend(state,0,{temperature:3}),null);
+ assert.match(S.preflight(state,{temperature:3}).message,/No suitable bottoms/);
+});
+
+test('cold ranking uses known warmth and AI output must reference only sent candidate IDs',()=>{
+ const state=fixture();
+ state.items[0].warmth='Light';state.items[0].season='Summer';
+ state.items.push(C.item({id:'warm',name:'Warm jumper',category:'Sweaters & hoodies',warmth:'Warm',season:'Autumn, Winter'}));
+ assert.equal(C.recommend(state,0,{temperature:3}).itemIds[0],'warm');
+ assert.equal(S.candidates(state,{temperature:3})[0].warmth,'Warm');
+ assert.throws(()=>C.aiOutfit({itemIds:['warm','bottom','shoes']},state,{temperature:3},new Set(['top','bottom','shoes'])),/invalid/);
 });

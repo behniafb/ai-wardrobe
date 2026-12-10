@@ -48,15 +48,18 @@ with app_origin() as origin, tempfile.TemporaryDirectory(prefix='wardrobe-browse
       return canvas.toDataURL('image/png').split(',')[1];
     })""")
     page.get_by_role('button', name='Add outfit photo').click()
-    source_id = page.get_by_label('Attach to outfit', exact=True).input_value()
+    source_id = page.evaluate('state.outfits[0].id')
+    page.get_by_label('Matching outfit (optional)').select_option(source_id)
     page.locator('input[data-file=attach]').set_input_files([
         {'name':'portrait.png','mimeType':'image/png','buffer':base64.b64decode(large_photos[0])},
         {'name':'landscape.png','mimeType':'image/png','buffer':base64.b64decode(large_photos[1])},
         {'name':'unrelated.png','mimeType':'image/png','buffer':PIC},
     ])
-    page.wait_for_function('() => state.outfits.some(o => o.photos.length === 3) && !interactionPending')
-    initial_photos = page.evaluate('(id) => findOutfit(id).photos', source_id)
-    dimensions = page.evaluate("""async id => Promise.all(findOutfit(id).photos.map(src=>new Promise((resolve,reject)=>{
+    page.get_by_role('button', name='Save photos', exact=True).click()
+    page.wait_for_function('() => state.captures.length === 3 && !interactionPending')
+    ids = page.evaluate('state.captures.map(c=>c.id)')
+    initial_photos = page.evaluate('(id) => state.captures.filter(c=>c.outfitId===id).map(c=>c.image)', source_id)
+    dimensions = page.evaluate("""async id => Promise.all(state.captures.filter(c=>c.outfitId===id).map(c=>c.image).map(src=>new Promise((resolve,reject)=>{
       const image=new Image();image.onload=()=>resolve([image.naturalWidth,image.naturalHeight]);
       image.onerror=reject;image.src=src;
     })))""", source_id)
@@ -70,22 +73,25 @@ with app_origin() as origin, tempfile.TemporaryDirectory(prefix='wardrobe-browse
     settled(page)
     target_id = page.evaluate('state.outfits.find(o=>o.name === "Photo destination").id')
     page.evaluate('setTab("profile")')
-    page.get_by_role('button', name='My outfit photos', exact=False).click()
-    page.locator('[data-action="gallery-photo"]').filter(has=page.locator('img')).first.wait_for()
-    page.locator(f'[data-action="gallery-photo"][data-value="{source_id}|0"]').click()
+    page.get_by_role('button', name='My style photos', exact=False).click()
+    page.locator(f'[data-action="style-photo"][data-value="capture:{ids[0]}"]').click()
+    page.get_by_role('button', name='View photo full screen').click()
     page.locator('dialog img').wait_for()
     assert page.locator('dialog img').get_attribute('src') == initial_photos[0]
+    page.get_by_role('button', name='Close', exact=True).click()
     page.get_by_label('Attach to a different outfit').select_option(target_id)
-    page.get_by_role('button', name='Move photo', exact=True).click()
+    page.get_by_role('button', name='Save photo details', exact=True).click()
     settled(page)
-    assert page.evaluate('(id) => findOutfit(id).photos', target_id) == [initial_photos[0]]
-    assert page.evaluate('(id) => findOutfit(id).photos', source_id) == initial_photos[1:]
-    page.locator(f'[data-action="gallery-photo"][data-value="{source_id}|0"]').click()
+    assert page.evaluate('(id) => state.captures.filter(c=>c.outfitId===id).map(c=>c.image)', target_id) == [initial_photos[0]]
+    assert page.evaluate('(id) => state.captures.filter(c=>c.outfitId===id).map(c=>c.image)', source_id) == initial_photos[1:]
+    page.locator('[data-action=back]').click()
+    page.locator(f'[data-action="style-photo"][data-value="capture:{ids[1]}"]').click()
     page.get_by_role('button', name='Remove photo', exact=True).click()
+    page.get_by_role('button', name='Confirm', exact=True).click()
     settled(page)
-    assert page.evaluate('(id) => findOutfit(id).photos', source_id) == [initial_photos[2]]
-    assert page.evaluate('(id) => findOutfit(id).photos', target_id) == [initial_photos[0]]
-    assert page.evaluate('state.outfits.reduce((count,o)=>count+o.photos.length,0)') == 2
+    assert page.evaluate('(id) => state.captures.filter(c=>c.outfitId===id).map(c=>c.image)', source_id) == [initial_photos[2]]
+    assert page.evaluate('(id) => state.captures.filter(c=>c.outfitId===id).map(c=>c.image)', target_id) == [initial_photos[0]]
+    assert page.evaluate('state.captures.length') == 2
     # The final associations, removal and unrelated attachment survive both restart checks below.
     add_manual(page, 'Persisted garment')
     page.get_by_role('button', name='Save clothing item').click()
@@ -143,8 +149,8 @@ with app_origin() as origin, tempfile.TemporaryDirectory(prefix='wardrobe-browse
     recovery = json.loads(Path(downloaded.value.path()).read_text())
     assert any(i['name'] == 'Unsaved recovery garment' for i in recovery['items'])
     assert len(recovery['drafts']) == 1
-    assert any(o['photos'] for o in recovery['outfits'])
-    assert not any(initial_photos[1] in o['photos'] for o in recovery['outfits'])
+    assert len(recovery['captures']) == 2
+    assert not any(initial_photos[1] == c['image'] for c in recovery['captures'])
     assert 'settings' not in recovery
     settled(page)
     page.evaluate('() => { IDBObjectStore.prototype.put = originalPut; }')
@@ -226,10 +232,10 @@ with app_origin() as origin, tempfile.TemporaryDirectory(prefix='wardrobe-browse
     page.locator('input[data-file=import]').set_input_files({'name':'recovery.json','mimeType':'application/json','buffer':json.dumps(recovery).encode()})
     page.get_by_role('button', name='Confirm import', exact=True).click()
     settled(page)
-    assert page.evaluate('state.drafts.length === 1 && state.outfits.some(o=>o.photos.length) && state.items.some(i=>i.name === "Unsaved recovery garment")')
+    assert page.evaluate('state.drafts.length === 1 && state.captures.length===2 && state.items.some(i=>i.name === "Unsaved recovery garment")')
     page.reload()
-    page.wait_for_function('() => state.drafts.length === 1 && state.outfits.some(o=>o.photos.length)')
+    page.wait_for_function('() => state.drafts.length === 1 && state.captures.length===2')
     assert page.evaluate('state.wears.length === 1 && state.plans.some(p=>p.id === "persistence-plan")')
-    assert page.evaluate('state.outfits.map(o=>[o.id,o.photos])') == [[o['id'],o['photos']] for o in recovery['outfits']]
+    assert page.evaluate('state.captures') == recovery['captures']
     browser.close()
     print('PASS: multiple photo attach/view/move/remove, 1600x2400 and 2400x1600 PNG compression to JPEG <=1200px, unrelated photo preservation; drafts/plans/history/settings across reload and full browser restart; duplicate wear protection; aborted transaction retains memory/durable snapshot and exports recovery; retry commit; recovery file import with drafts/photos/history; failed read preservation; localStorage recovery; schema/nested corrupt data protection; stale fallback prevention; 320px layout')

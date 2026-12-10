@@ -18,7 +18,7 @@ app; tests and builds use synthetic data without API credentials.
 - Keep commits small and descriptive. Do not force-push shared branches, rewrite
   published history or delete branches with unmerged work.
 
-The Preview development iteration uses `0.3.0` / versionCode `3`.
+The Preview development iteration uses `0.4.0` / versionCode `4`.
 No release tag is warranted until its build and relevant installation/device
 gates pass. For a release, update Android `versionName`, monotonically increase
 `versionCode`, and update the displayed app version and release notes together.
@@ -40,6 +40,7 @@ python tests/photo_queue_browser_test.py
 python tests/weather_browser_test.py
 python tests/performance_browser_test.py
 python tests/stylist_browser_test.py
+python tests/next_release_browser_test.py
 bash ./gradlew --no-daemon :app:assemblePreview :app:lintPreview
 ```
 

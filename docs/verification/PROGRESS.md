@@ -1,5 +1,35 @@
 # Development progress
 
+## 11 December 2026 — AI and outfit workflows in Preview 0.4.0
+
+- Today uses AI when a free provider is configured, with a labeled local
+  suggestion while waiting or when unavailable. Today, Stylist and Planner
+  use the relevant day, shared weather and fit criteria, and existing wardrobe
+  IDs. Below 15 °C, automatic suggestions exclude shorts. On the garment form,
+  Size, Fit, Warmth and preset/custom tags supplement the existing metadata.
+- Saved outfit variations retain the original outfit and photos. The Planner
+  commits the new outfit reference only on Save plan. Outfit names are optional,
+  with local and explicit AI suggestions. Real style photos can be dated and
+  matched later. Wear records retain their original clothing snapshot.
+- State 2 accepts version 1 backups. In-place migration writes the new data
+  and a pre-upgrade checkpoint together in existing IndexedDB storage. The
+  browser regression includes a failed write and retry against a seeded
+  version 1 wardrobe. The migration keeps stable IDs, existing image bytes,
+  plans, wear history and pending drafts.
+- FASHN's free public demo returned valid images both for a top and for a bottom
+  using its own public examples. The Android flow asks for consent to send two
+  images, shows progress and supports cancel and standalone JPEG save. Personal
+  inputs and generated previews bypass the thumbnail cache. The browser suite
+  exercises the bridge contract with synthetic fixtures. Live Groq account
+  behavior and Android device try-on remain to be checked.
+- APK candidates use `com.aiwardrobe.app.preview`, versionCode 4. Signed
+  deliveries require the retained Preview certificate. See the [installation
+  and phone checks](UPGRADE_SAFETY.md).
+- Local checks passed all 50 domain tests, all nine Chromium suites and the
+  seven pinned vendor-file checks. Android CI assembles and lints Preview and
+  exercises the actual Java result address guard. Native installation and the
+  0.3.0 to 0.4.0 Android update remain device checks.
+
 ## 1 December 2026 — P0 build, persistence and data integrity
 
 Continued the supplied v0.1.0 Java/WebView implementation, five destinations and approved ivory/olive light theme. This extracted folder has no Git metadata or remote; no commits, uploads or releases were made.
