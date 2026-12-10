@@ -30,6 +30,22 @@
   exercises the actual Java result address guard. Native installation and the
   0.3.0 to 0.4.0 Android update remain device checks.
 
+[Actions run 48648774055](https://github.com/behniafb/ai-wardrobe/actions/runs/48648774055)
+passed those checks, Android assembly/lint and unsigned package/alignment
+verification on `b504ca0e613041a324da373963c2a3414b6bfc7a`. Lint has the
+same four advisory warnings as Preview 0.3.0 and zero errors. The candidate and
+SDK signing archives matched GitHub's digests. The bundled web app and vendor
+assets matched the tested commit.
+
+The local signed delivery is
+`.verification/deliveries/AI-Wardrobe-Preview-v0.4.0.apk`, 8,357,927 bytes,
+SHA256 `220b81fadea9203f905f56e2ab51d7a94c275cc6dfdb03c8fab674b86d888f33`.
+The signed APK contains identical packaged files and passes APK Signature
+Scheme v2 verification. Both the 0.3.0 and 0.4.0 installers independently verify
+against the same retained certificate. Phone upgrade, native picker and
+Keystore persistence, live Groq quality and try-on with a personal photo need
+device checks. See [Preview installation and phone checks](UPGRADE_SAFETY.md).
+
 ## 1 December 2026 — P0 build, persistence and data integrity
 
 Continued the supplied v0.1.0 Java/WebView implementation, five destinations and approved ivory/olive light theme. This extracted folder has no Git metadata or remote; no commits, uploads or releases were made.

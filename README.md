@@ -26,6 +26,13 @@ updating. Install the locally verified and signed delivery APK. See
 [upgrade safety](docs/verification/UPGRADE_SAFETY.md) and the
 [current progress/evidence](docs/verification/PROGRESS.md).
 
+[Verified 0.4.0 build 48648774055](https://github.com/behniafb/ai-wardrobe/actions/runs/48648774055)
+passed domain, browser and native checks on source `b504ca0`. The 8.36 MB
+signed installer is `.verification/deliveries/AI-Wardrobe-Preview-v0.4.0.apk`
+in the local workspace. It uses the same verified certificate as Preview 0.3.0.
+The [verification record](docs/verification/PROGRESS.md) lists its SHA256 and
+the remaining phone checks.
+
 The earlier [0.3.0 build 47262356004](https://github.com/behniafb/ai-wardrobe/actions/runs/47262356004)
 passed all checks on source `2f09022`. Its downloaded candidate/source/vendor
 digests match; the locally signed **8.32 MB** delivery has the pinned certificate
