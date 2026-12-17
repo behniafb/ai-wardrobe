@@ -25,6 +25,15 @@ copy and interrupted staging. The owner should verify the full backup on their
 phone after updating, then retain it alongside earlier backups. Device update
 and photo-inclusive SAF document writing remain unverified until that check.
 
+GitHub Actions [run 49997071431](https://github.com/behniafb/ai-wardrobe/actions/runs/49997071431)
+passed all browser suites, Android build/lint, native transfer tests and APK
+candidate checks for source `b6e4eb365d81e0749a2836bff14192262f5f6d5f`.
+The verified candidate was signed locally with the retained certificate.
+Delivery: `.verification/deliveries/AI-Wardrobe-Preview-v0.4.1.apk` (8,362,023
+bytes, SHA256 `9bc5963af01580eaf67adfbee55d4c912de1bbb0cce6e9e03d637e549dbb888c`).
+Its v2 signature and packaged contents were verified; no device installation
+was performed.
+
 ## 11 December 2026 — AI and outfit workflows in Preview 0.4.0
 
 - Today uses AI when a free provider is configured, with a labeled local
