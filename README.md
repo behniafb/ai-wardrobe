@@ -1,8 +1,16 @@
-# AI Wardrobe — v0.4.0 Preview development
+# AI Wardrobe — v0.4.1 Preview development
 
 Android-first, local-first personal wardrobe and outfit planner. This is a working first implementation of the approved UX, not a production release. The interface follows the approved warm ivory / sage olive design with simple cards, garment photos, five bottom-navigation tabs, and no redundant Quick Actions dashboard.
 
-Preview 0.4.0 brings AI outfit suggestions to Today, adds weather and fit checks
+Preview 0.4.1 repairs photo-inclusive exports on Android. Backups are staged in
+small chunks before the save picker opens, so a photo-heavy wardrobe no longer
+has to cross the Android bridge as one large string. The application stores
+wardrobe data under the same package and IndexedDB name; this patch only changes
+the export path. The signed 0.4.1 APK uses the retained Preview certificate and
+versionCode 5 so Android can update 0.4.0 in place. See
+[upgrade safety](docs/verification/UPGRADE_SAFETY.md).
+
+Preview 0.4.0 brought AI outfit suggestions to Today, added weather and fit checks
 throughout recommendations, and uses the free FASHN pilot to preview a top or
 bottom on a personal photo. It also adds optional AI outfit names, Size and
 Warmth fields, preset/custom tags, fullscreen garment zoom, outfit variations,
@@ -20,9 +28,10 @@ backup/import restored their data after a signing mismatch and re-entered Groq
 credentials. That feedback verifies owner recovery, not an in-place update.
 
 **Installation uses the separately identified AI Wardrobe Preview app**, keeping
-0.2.0 installed. Preview 0.4.0 uses `com.aiwardrobe.app.preview`, versionCode 4,
-and the retained signer from Preview 0.3.0. Export a full recovery backup before
-updating. Install the locally verified and signed delivery APK. See
+0.2.0 installed. Preview 0.4.1 uses `com.aiwardrobe.app.preview`, versionCode 5,
+and the retained signer from Preview 0.3.0. Keep the existing metadata backup
+and update Preview in place; make a full recovery backup after the patch is
+installed. Install the locally verified and signed delivery APK. See
 [upgrade safety](docs/verification/UPGRADE_SAFETY.md) and the
 [current progress/evidence](docs/verification/PROGRESS.md).
 
@@ -94,7 +103,7 @@ The wrapper JAR and Gradle distribution are checksum pinned. Local development s
 ### GitHub Actions (without setting up Android Studio)
 
 The workflow uses JDK 17, SDK 35, Build Tools 35.0.0 and the pinned wrapper;
-regenerates HTML; runs domain tests, pinned vendor checks and all nine browser
+regenerates HTML; runs domain tests, pinned vendor checks and all ten browser
 suites; builds/lints Preview; then checks its package, alignment and checksums.
 `ai-wardrobe-preview-unsigned` is not an installable delivery.
 `ai-wardrobe-preview-verification-reports` includes the checksums, lint/screenshots
@@ -251,6 +260,7 @@ python tests/weather_browser_test.py
 python tests/performance_browser_test.py
 python tests/stylist_browser_test.py
 python tests/next_release_browser_test.py
+python tests/backup_browser_test.py
 ```
 
 The helper detects an installed browser or uses Playwright Chromium. Override with `WARDROBE_BROWSER_PATH` or `WARDROBE_BROWSER_CHANNEL`; `WARDROBE_TEST_OUTPUT` controls screenshots (default `tests/artifacts/`, ignored by Git). Tests cover actual-origin restarts, local photo lifecycle and storage failure recovery. Mocked AI checks validate requests and responses, not live inference. The current executed results and native blockers are recorded in the progress log.

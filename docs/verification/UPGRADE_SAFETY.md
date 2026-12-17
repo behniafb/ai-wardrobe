@@ -19,7 +19,7 @@ Preview uses:
 
 - Label: **AI Wardrobe Preview**
 - Package: `com.aiwardrobe.app.preview`
-- Latest Preview source: `0.4.0`, versionCode `4`
+- Latest Preview source: `0.4.1`, versionCode `5`
 - Certificate SHA256:
   `ec4b73f341e3298202d1e04f602db6999c70084d48232599370a19ede0ea9961`
 - Public pin: `app/preview-signing.sha256`
@@ -53,6 +53,16 @@ reject that status rather than silently convert it. Keep the pre-Preview backup.
 Future Preview APKs must use the same package and pinned certificate with a
 higher versionCode. They should update the Preview installation without a fresh
 import; an actual signed Android update remains a device-test gate.
+
+Preview 0.4.1 fixes full backups that failed with many photos in 0.4.0. It keeps
+the package, signing certificate, WebView origin and IndexedDB data untouched.
+Install the locally signed 0.4.1 APK over Preview 0.4.0. If Android asks to
+uninstall, stop and report that message. After updating, check the wardrobe and
+style photos, then create a full recovery JSON. The resulting file must have a
+nonzero size. Import it only in a separate test installation if available; the
+export should include the expected number of clothes, photos and drafts.
+Keep the existing metadata-only backup and any earlier full backup while
+verifying this patch.
 
 For a signed 0.3.0 to 0.4.0 update, first export a full recovery backup from Preview,
 then install the signed 0.4.0 APK over it. Stop if Android asks for uninstall.

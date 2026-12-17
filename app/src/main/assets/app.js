@@ -19,7 +19,7 @@ const findItem=id=>state.items.find(i=>i.id===id),findOutfit=id=>state.outfits.f
 const fmtDate=d=>new Date(d+'T12:00:00').toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
 let state=C.empty(),tab='today',page={name:'home'},stack=[],recommendOffset=0,filter={q:'',cat:'All',status:'All',sort:'recent',color:'',season:'',style:'',occasion:'',brand:'',view:'grid'},activeDate=C.dateKey(),calendarMode='week',draftOutfit=null,editor=null,results=[],generationSource='local',generationError='',chat=[],draftFilter={},planContext=null,tryOn=null,toastTimer,db,importPreview=null,importChoices={},busy=false;
 const sessionKeys={groq:'',openrouter:''};const native=!!window.WardrobeNative;
-function nativeCall(method,...args){if(!native)return Promise.reject(Error('Android bridge unavailable'));return new Promise((resolve,reject)=>{const request=C.id();const timeout=setTimeout(()=>{delete pending[request];reject(Error('Request timed out.'));},65000);pending[request]=(ok,result)=>{clearTimeout(timeout);ok?resolve(result):reject(Error(result));};try{window.WardrobeNative[method](request,...args);}catch(e){clearTimeout(timeout);delete pending[request];reject(e);}});}
+function nativeCall(method,...args){if(!native)return Promise.reject(Error('Android bridge unavailable'));return new Promise((resolve,reject)=>{const request=C.id();const wait=method==='finishBackup'||method==='exportFile'?15*60_000:65_000;const timeout=setTimeout(()=>{delete pending[request];reject(Error('Request timed out.'));},wait);pending[request]=(ok,result)=>{clearTimeout(timeout);ok?resolve(result):reject(Error(result));};try{window.WardrobeNative[method](request,...args);}catch(e){clearTimeout(timeout);delete pending[request];reject(e);}});}
 const pending={};window.__wardrobeNativeResult=(request,ok,result)=>{const fn=pending[request];if(fn){delete pending[request];fn(ok,result);}};
 let storageIssue=null,interactionPending=false,migrationBackup=null,hasUpgradeCheckpoint=false;
 const STORAGE_KEY='wardrobe-v1',CHECKPOINT_KEY='wardrobe-pre-v2';
@@ -518,7 +518,7 @@ function aiSettings(){
 function settingsPage(){
  return backbar('Application settings')+`<div class="stack">${tile('Data & backups','Export and restore your wardrobe','data','','settings')}
   ${tile('Privacy & AI','Choose how AI uses your wardrobe','ai-settings','','user')}${button('Load sample wardrobe','demo-add','secondary wide')}
-  ${button('Reset all local data','reset','danger wide')}<p class="muted">AI Wardrobe Preview 0.4.0</p></div>`;
+  ${button('Reset all local data','reset','danger wide')}<p class="muted">AI Wardrobe Preview 0.4.1</p></div>`;
 }
 
 function formValues(form){return Object.fromEntries(new FormData(form));}
@@ -672,25 +672,74 @@ async function nameOutfitWithAI(){
  finally{delete result.dataset.pending;}
 }
 function localResults(prefs){const context=stylingContext(prefs),a=[],seen=new Set();for(let i=0;i<30&&a.length<3;i++){const o=C.recommend(state,i,context);if(!o)break;if((context.includeIds||[]).some(id=>!o.itemIds.includes(id)))continue;const key=o.itemIds.join('|');if(!seen.has(key)){seen.add(key);a.push(o);}}return a;}
-async function writeExport(format,data,name){
- const content=format==='yaml'?C.toYAML(data):JSON.stringify(data,null,2);
- if(native){
-  try{await nativeCall('exportFile',name,content);toast('Data exported successfully');return true;}
-  catch(error){toast(error.message);return false;}
+function* exportSegments(data,format){
+ const entries=Object.entries(data);
+ if(format==='json'){
+  yield '{\n';
+  for(let i=0;i<entries.length;i++){
+   const [key,value]=entries[i];
+   yield JSON.stringify(key)+': ';
+   if(Array.isArray(value)){
+    yield '[\n';
+    for(let j=0;j<value.length;j++){
+      yield (JSON.stringify(value[j])??'null')+(j+1<value.length?',\n':'\n');
+    }
+    yield ']';
+   }else yield JSON.stringify(value);
+   yield i+1<entries.length?',\n':'\n';
+  }
+  yield '}\n';
+ }else{
+  for(const [key,value] of entries){
+   if(Array.isArray(value)&&value.length){
+    yield key+':\n';
+    for(const record of value)yield C.toYAML({[key]:[record]}).slice(key.length+2);
+   }else yield C.toYAML({[key]:value});
+  }
  }
+}
+async function writeNativeExport(format,data,name){
+ const job=C.id();
+ let started=false;
+ try{
+  await nativeCall('beginBackup',job,name,format==='json'?'application/json':'application/x-yaml');
+  started=true;
+  for(const segment of exportSegments(data,format)){
+   for(let at=0;at<segment.length;){
+    let end=Math.min(at+32_768,segment.length);
+    if(end<segment.length&&/[\uD800-\uDBFF]/.test(segment[end-1]))end--;
+    await nativeCall('appendBackup',job,segment.slice(at,end));
+    at=end;
+   }
+  }
+  await nativeCall('finishBackup',job);
+  toast('Data exported successfully');
+  return true;
+ }catch(error){
+  if(started)try{await nativeCall('abortBackup',job);}catch{}
+  toast(error.message);
+  return false;
+ }
+}
+async function writeExport(format,data,name){
+ if(native)return writeNativeExport(format,data,name);
+ const content=format==='yaml'?C.toYAML(data):JSON.stringify(data,null,2);
  const file=new Blob([content],{type:format==='yaml'?'text/yaml':'application/json'}),link=document.createElement('a');
  link.href=URL.createObjectURL(file);link.download=name;link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);
  toast('Export download started');return true;
 }
 async function exportFile(format,recovery=false){
- const images=recovery||($('export-images')?.checked??true),data=C.exportData(state,images);
- if(recovery)data.drafts=state.drafts;
+ const images=recovery||($('export-images')?.checked??true);
+ const snapshot=native&&storageIssue!=='save'?(db?await readStorage('data'):JSON.parse(localStorage.getItem(STORAGE_KEY)||'null')):state;
+ if(!snapshot)throw Error('Saved wardrobe is unavailable. Retry opening the app before exporting.');
+ const data=C.exportData(snapshot,images,!native);
+ if(recovery)data.drafts=snapshot.drafts;
  return writeExport(format,data,(recovery?'wardrobe-recovery-':'wardrobe-')+C.dateKey()+'.'+format);
 }
 async function exportUpgradeCheckpoint(){
  const previous=migrationBackup||(db?await readStorage(CHECKPOINT_KEY):JSON.parse(localStorage.getItem(CHECKPOINT_KEY)||'null'));
  if(previous?.version!==1)throw Error('No pre-upgrade backup is available.');
- const portable={...C.exportData(previous),drafts:previous.drafts};
+ const portable={...C.exportData(previous,true,!native),drafts:previous.drafts};
  return writeExport('json',portable,'wardrobe-before-upgrade-'+C.dateKey()+'.json');
 }
 async function saveKey(provider,key){if(!key.trim())return;if(native)await nativeCall('saveKey',provider,key.trim());else sessionKeys[provider]=key.trim();}

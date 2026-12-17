@@ -1,5 +1,16 @@
 # AI Wardrobe - full Codex project handoff
 
+**Preview 0.4.1 patch, 17 December 2026:** the owner reported that a full
+recovery backup with local photos produced a zero-byte file and crashed after
+adding about 20 photos. The Android export held the complete photo-inclusive
+document in JavaScript and passed a second giant string through the WebView
+bridge. The patch stages JSON/YAML in bounded chunks in app-private storage
+before opening the system save picker, then copies the finished file to the
+chosen destination. VersionCode increases to 5 while package, signing key,
+IndexedDB name/store/data and backup schema remain unchanged. Preserve the
+installed Preview 0.4.0 and update in place. See the progress log and upgrade
+safety instructions for test evidence and the signed APK.
+
 **Preview 0.4.0, 11 December 2026:** the owner authorized implementation and
 prioritized AI suggestions and personal try-on. With a configured free provider,
 AI is the primary suggestion path on Today and in Stylist. Local suggestions

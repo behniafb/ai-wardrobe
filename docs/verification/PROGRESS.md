@@ -1,5 +1,30 @@
 # Development progress
 
+## 17 December 2026 — Preview 0.4.1 photo backup patch
+
+The owner reported a crash and a zero-byte full recovery backup after adding
+about 20 photos to Preview 0.4.0. Metadata-only export succeeded. Inspection
+found that the photo-inclusive export cloned the full data, serialized it as
+one string, copied it through the WebView bridge, and converted it to another
+byte array in Android before writing. These simultaneous large allocations
+provide a concrete failure path for a photo-heavy wardrobe. No owner data or
+crash log was needed to identify the path.
+
+Preview 0.4.1 streams JSON and YAML exports through bounded bridge messages
+into an app-private temporary file. The system save picker opens only after
+the temporary file is complete. Native code copies the completed backup in
+64 KiB reads and removes the temporary file afterward. Existing IndexedDB,
+stable IDs, original photos, backups, settings, package and signer are unchanged.
+The versionCode is 5, allowing an in-place update from signed Preview 0.4.0.
+The backup source is a committed IndexedDB snapshot in normal operation, so
+concurrent photo processing cannot change a record midway through export.
+
+Synthetic regression tests cover 20 photo records, the original images,
+captures, pending drafts, metadata-only mode, chunk bounds, exact native byte
+copy and interrupted staging. The owner should verify the full backup on their
+phone after updating, then retain it alongside earlier backups. Device update
+and photo-inclusive SAF document writing remain unverified until that check.
+
 ## 11 December 2026 — AI and outfit workflows in Preview 0.4.0
 
 - Today uses AI when a free provider is configured, with a labeled local

@@ -18,7 +18,7 @@ app; tests and builds use synthetic data without API credentials.
 - Keep commits small and descriptive. Do not force-push shared branches, rewrite
   published history or delete branches with unmerged work.
 
-The Preview development iteration uses `0.4.0` / versionCode `4`.
+The Preview patch iteration uses `0.4.1` / versionCode `5`.
 No release tag is warranted until its build and relevant installation/device
 gates pass. For a release, update Android `versionName`, monotonically increase
 `versionCode`, and update the displayed app version and release notes together.

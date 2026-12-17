@@ -38,6 +38,11 @@ public class MainActivity extends Activity {
     private ValueCallback<Uri[]> chooser;
     private String exportRequest, exportContent;
     private boolean exportImage;
+    private final Object backupLock = new Object();
+    private BackupTransfer backupTransfer;
+    private String backupJob;
+    private String backupFilename, backupMime;
+    private BackupTransfer selectedBackup;
     private final ExecutorService io = Executors.newSingleThreadExecutor();
     private final ExecutorService weatherIo = Executors.newSingleThreadExecutor();
     private final TryOn tryOn = new TryOn();
@@ -94,15 +99,23 @@ public class MainActivity extends Activity {
         if(requestCode==EXPORT_FILE){
             final String id=exportRequest,content=exportContent;
             final boolean image=exportImage;
-            exportRequest=null;exportContent=null;exportImage=false;
+            final BackupTransfer staged=selectedBackup;
+            exportRequest=null;exportContent=null;exportImage=false;selectedBackup=null;
             if(id==null)return;
-            if(resultCode!=RESULT_OK||data==null||data.getData()==null){reply(id,false,"Save canceled.");return;}
+            if(resultCode!=RESULT_OK||data==null||data.getData()==null){
+                if(staged!=null)staged.close();
+                reply(id,false,"Save canceled.");return;
+            }
             final Uri uri=data.getData();
             io.execute(()->{
                 try(OutputStream out=getContentResolver().openOutputStream(uri,"wt")){
                     if(out==null)throw new IOException();
-                    out.write(image?Base64.decode(content,Base64.NO_WRAP):content.getBytes(StandardCharsets.UTF_8));
-                }catch(Exception e){reply(id,false,"Could not write the file.");return;}
+                    if(staged!=null)staged.copyTo(out);
+                    else out.write(image?Base64.decode(content,Base64.NO_WRAP):content.getBytes(StandardCharsets.UTF_8));
+                }catch(Exception e){
+                    reply(id,false,"Could not write the file. Check free space and remove any incomplete backup.");
+                    return;
+                }finally{if(staged!=null)staged.close();}
                 reply(id,true,"Saved");
             });
         }
@@ -152,6 +165,59 @@ public class MainActivity extends Activity {
             if(content==null||content.length()>100_000_000){reply(request,false,"Export exceeds size limit.");return;}
             chooseExport(request,filename,filename.endsWith(".json")?"application/json":"application/x-yaml",content,false);
         }
+        @JavascriptInterface public void beginBackup(String request,String job,String filename,String mime){
+            if(job==null||!job.matches("[A-Za-z0-9_-]{1,80}")||filename==null||!filename.matches("wardrobe-[A-Za-z0-9-]+\\.(json|yaml)")
+                    ||!("application/json".equals(mime)||"application/x-yaml".equals(mime))){
+                reply(request,false,"Invalid backup request.");return;
+            }
+            synchronized(backupLock){
+                if(backupTransfer!=null||exportRequest!=null){reply(request,false,"Another save is in progress.");return;}
+                try{backupTransfer=new BackupTransfer(getCacheDir());backupJob=job;backupFilename=filename;backupMime=mime;}
+                catch(IOException error){reply(request,false,"Could not prepare backup storage.");return;}
+            }
+            reply(request,true,"Ready");
+        }
+        @JavascriptInterface public void appendBackup(String request,String job,String chunk){
+            synchronized(backupLock){
+                if(backupTransfer==null||!backupJob.equals(job)){reply(request,false,"Backup transfer was interrupted.");return;}
+                try{backupTransfer.append(chunk);reply(request,true,"Written");}
+                catch(IOException error){reply(request,false,error.getMessage());}
+            }
+        }
+        @JavascriptInterface public void abortBackup(String request,String job){
+            synchronized(backupLock){
+                if(backupTransfer!=null&&backupJob.equals(job)){
+                    backupTransfer.close();backupTransfer=null;backupJob=null;backupFilename=null;backupMime=null;
+                }
+            }
+            reply(request,true,"Canceled");
+        }
+        @JavascriptInterface public void finishBackup(String request,String job){
+            final BackupTransfer staged;
+            final String filename,mime;
+            synchronized(backupLock){
+                if(backupTransfer==null||!backupJob.equals(job)){reply(request,false,"Backup transfer was interrupted.");return;}
+                try{backupTransfer.finish();}
+                catch(IOException error){reply(request,false,error.getMessage());return;}
+                staged=backupTransfer;
+                filename=backupFilename;mime=backupMime;
+                backupTransfer=null;backupJob=null;backupFilename=null;backupMime=null;
+            }
+            runOnUiThread(()->{
+                if(exportRequest!=null){staged.close();reply(request,false,"Another save is in progress.");return;}
+                exportRequest=request;selectedBackup=staged;
+                try{
+                    Intent intent=new Intent(Intent.ACTION_CREATE_DOCUMENT);
+                    intent.addCategory(Intent.CATEGORY_OPENABLE);
+                    intent.setType(mime);
+                    intent.putExtra(Intent.EXTRA_TITLE,filename);
+                    startActivityForResult(intent,EXPORT_FILE);
+                }catch(Exception error){
+                    exportRequest=null;selectedBackup=null;staged.close();
+                    reply(request,false,"Could not open the document picker.");
+                }
+            });
+        }
     }
     private void chooseExport(String request,String filename,String mime,String content,boolean image){
         runOnUiThread(()->{
@@ -170,5 +236,5 @@ public class MainActivity extends Activity {
         conn=(HttpURLConnection)new URL(url).openConnection();conn.setConnectTimeout(10000);conn.setReadTimeout(15000);conn.setInstanceFollowRedirects(false);conn.setRequestProperty("Accept","application/json");conn.setRequestProperty("User-Agent","AI-Wardrobe");int code=conn.getResponseCode();if(code!=200){reply(request,false,code==429?"Weather request limit reached. Try again later.":"Weather unavailable. Try again later.");return;}
         try(InputStream in=conn.getInputStream();ByteArrayOutputStream out=new ByteArrayOutputStream()){byte[] buffer=new byte[4096];int n;while((n=in.read(buffer))!=-1){if(out.size()+n>300000)throw new IOException("Weather response too large");out.write(buffer,0,n);}reply(request,true,out.toString("UTF-8"));}
     }catch(Exception e){reply(request,false,"Weather unavailable. Check your connection and try again.");}finally{if(conn!=null)conn.disconnect();}});}
-    @Override protected void onDestroy(){tryOn.close();if(web!=null){web.removeJavascriptInterface("WardrobeNative");web.destroy();web=null;}io.shutdownNow();weatherIo.shutdownNow();super.onDestroy();}
+    @Override protected void onDestroy(){tryOn.close();synchronized(backupLock){if(backupTransfer!=null)backupTransfer.close();backupTransfer=null;backupJob=null;backupFilename=null;backupMime=null;}if(selectedBackup!=null)selectedBackup.close();if(web!=null){web.removeJavascriptInterface("WardrobeNative");web.destroy();web=null;}io.shutdownNow();weatherIo.shutdownNow();super.onDestroy();}
 }

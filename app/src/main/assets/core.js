@@ -123,12 +123,12 @@ function wear(s,o,choices={},date=dateKey()){if(!availableOutfit(o,s))throw Erro
 function removeItem(s,itemId){s.items=s.items.filter(i=>i.id!==itemId);s.outfits=s.outfits.map(o=>({...o,itemIds:o.itemIds.filter(k=>k!==itemId)}));/* Keep saved looks, real photos, plans and historical wear snapshots for repair/reuse. */}
 function safeImage(x){if(typeof x!=='string'||x.length>16*1024*1024||!/^data:image\/(jpeg|png|webp|gif);base64,/.test(x))return false;const payload=x.slice(x.indexOf(',')+1);return payload.length>0&&payload.length%4===0&&payload===payload.trim()&&/^[A-Za-z0-9+/]+={0,2}$/.test(payload);}
 const clone=x=>JSON.parse(JSON.stringify(x));
-function exportData(s,includeImages=true){
+function exportData(s,includeImages=true,copyResult=true){
  const projection={version:s.version,items:includeImages?s.items:s.items.map(i=>({...i,images:[],...(i.originalImages?{originalImages:[]}:{} )})),
   outfits:includeImages?s.outfits:s.outfits.map(o=>({...o,photos:[]})),plans:s.plans,wears:s.wears,feedback:s.feedback,profile:s.profile};
  if(s.version===schemaVersion)projection.captures=includeImages?s.captures:s.captures.map(({id,date,outfitId})=>({id,date,outfitId}));
  const location=weatherLocation(s.weather?.location);if(location)projection.weather={location};
- return clone(projection);
+ return copyResult?clone(projection):projection;
 }
 function hydrate(saved){
  const base=empty();
